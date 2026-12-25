@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>雪夜堆雪人</title>
+<title>堆雪人</title>
 <meta name="claude:search" content="A quiet snow toy set on a winter night: layered hills and pines, and snow that slowly builds up across the whole ground until it reaches a set depth. The player drags through the snow to roll lumpy snowballs, throw them, and stack them into snowmen with carrot noses, twig arms and terracotta scarves. Hitting or tapping a finished snowman collapses it into a drift. Flat paper-cut look, Traditional Chinese text. Also: snowman builder, let it snow, holiday game, 堆雪人.">
 <style>
 :root{color-scheme:dark;--bg:#191919;--ink:#e6e6e4;--soft:#a3a29d}
@@ -19,7 +19,6 @@ canvas{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:n
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<noscript><p style="position:fixed;inset:0;margin:0;padding:30vh 32px;text-align:center">這個預覽畫面不會執行程式，所以雪人動不了。請改用瀏覽器開啟這個檔案。</p></noscript>
 <main>
 <header><button id="snow" aria-pressed="true" aria-label="下雪" title="下雪"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.6 4.2 12 6.6l2.4-2.4M9.6 19.8l2.4-2.4 2.4 2.4M4 10.6l3.3-.9-.9-3.3M20 13.4l-3.3.9.9 3.3M20 10.6l-3.3-.9.9-3.3M4 13.4l3.3.9-.9 3.3"/></svg></button></header>
 <p id="msg" class="sr" aria-live="polite">按住積雪拖著滾出雪球，再疊成雪人。</p>
@@ -398,9 +397,7 @@ const fresh=()=>{balls=[];held=null;falls=[];lumps=[];frost=calm?1:.12;h.fill(0)
   const x=clamp(W*.22,64,360);let p=null;for(const r of[18,16,14.5]){const b=ball(x,base(x)-r-(calm?14:3),r);b.rot=0;b.age=9;b.off=0;b.below=p;if(p)b.y=p.y-(p.r+r)*.83;balls.push(b);p=b}
   for(let i=0;i<h.length;i++){const u=(X0+i*S-x)/34;add(i,5*Math.exp(-u*u))}};
 addEventListener('resize',layout);
-let begun=false;
 function start(d){
-  if(begun)return;begun=true;
   layout();look={x:W*.8,y:Y-60};
   if(d?.v===4){
     frost=d.frost;balls=d.balls.map(b=>Object.assign(ball(X0+b.x*(X1-X0),Y-b.u,b.r),{s:b.s,rot:b.rot,age:9,off:0}));
@@ -412,6 +409,6 @@ function start(d){
 }
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({v:4,frost,h:[...h].map(v=>Math.round(v*10)/10),balls:balls.map(b=>({x:(b.x-X0)/(X1-X0),u:Y-b.y,r:b.r,s:b.s,rot:b.rot,b:balls.indexOf(b.below)}))}));
-if(hot?.ready){try{hot.ready(start)}catch{}setTimeout(start,1200)}else start(hot?.data);
+if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
 </script></body></html>
