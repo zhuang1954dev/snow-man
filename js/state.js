@@ -1,0 +1,27 @@
+/* 遊戲狀態 */
+let viewWidth = 0,
+  viewHeight = 0,
+  pixelRatio = 1,
+  worldLeft = 0,
+  worldRight = 0,
+  groundY = 0,
+  snowHeights = new Float32Array(0),
+  balls = [],
+  flakes = [],
+  specks = [],
+  lumps = [],
+  falls = [],
+  held = null;
+
+let snowing = !reducedMotion,
+  look = {
+    x: 0,
+    y: 0,
+  },
+  last = 0,
+  wind = 0;
+
+/* night backdrop, redrawn only when its snow has visibly grown */
+let backdrop = null,
+  frost = 0,
+  paintedFrost = -1;

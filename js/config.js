@@ -1,0 +1,33 @@
+/* 設定與常數、共用小工具 */
+const byId = (i) => document.getElementById(i),
+  canvas = byId('c'),
+  ctx = canvas.getContext('2d'),
+  statusText = byId('msg');
+
+const COLUMN_WIDTH = 2,
+  MAX_RADIUS = 20,
+  MAX_DEPTH = 92,
+  TAU = Math.PI * 2,
+  reducedMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+const SNOW_COLOR = '#e6e6e6',
+  SCARF_COLOR = '#d9694a',
+  SCARF_SHADE = '#bf5439',
+  TWIG_COLOR = '#75604f';
+
+const randomBetween = (a, b) => a + Math.random() * (b - a),
+  clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+  easeOutBack = (k) =>
+    k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
+
+const announce = (t) => {
+  statusText.textContent = t;
+};
+
+/* a snowman gives way from the base up: its outline melts into a drift, then the drift slumps */
+const FALL_SECONDS = 0.4,
+  lerp = (a, b, k) => a + (b - a) * k,
+  smoothstep = (k) => {
+    k = clamp(k, 0, 1);
+    return k * k * (3 - 2 * k);
+  };
