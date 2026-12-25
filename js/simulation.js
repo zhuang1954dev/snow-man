@@ -53,7 +53,7 @@ function updateHeldBall(dt) {
     held.dy *= z;
     const k = 1 - Math.exp(-dt * 48),
       x = clamp(px + (held.x + held.dx - px) * k, b.r, viewWidth - b.r),
-      ty = held.y + held.dy;
+      ty = Math.max(b.r, held.y + held.dy);
     b.x = x;
     let y = py + (ty - py) * k;
     const ground = isOverGround(x) && py + b.r < groundAt(x) + 16 ? restingY(b) : 1e9;
@@ -86,8 +86,10 @@ function updateFreeBalls(dt) {
     b.vy += 1150 * dt;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    if (hitsSideEdge(b)) {
-      smashAgainstEdge(b);
+    const edge = edgeHitBy(b);
+    if (edge) {
+      const { vx, vy } = b;
+      for (const q of wholeStack(b)) breakOnEdge(q, edge, vx, vy);
       continue;
     }
     if (b.fly && !ballAbove(b) && b.vy > 0 && tryStack(b)) continue;
@@ -126,21 +128,21 @@ function updateFreeBalls(dt) {
   }
 }
 
-/* a ball thrown into the left or right side of the screen breaks apart */
-function hitsSideEdge(b) {
+/* which side of the screen a thrown ball breaks on, as the direction pointing back into view */
+function edgeHitBy(b) {
   const speed = 60;
-  return (b.x - b.r <= 0 && b.vx < -speed) || (b.x + b.r >= viewWidth && b.vx > speed);
-}
-
-function smashAgainstEdge(b) {
-  for (const q of wholeStack(b)) breakOnWall(q, b.vx, b.vy);
+  if (b.y - b.r <= 0 && b.vy < -speed) return { x: 0, y: 1 };
+  if (b.x - b.r <= 0 && b.vx < -speed) return { x: 1, y: 0 };
+  if (b.x + b.r >= viewWidth && b.vx > speed) return { x: -1, y: 0 };
+  return null;
 }
 
 /* the pieces add up to about the size of the ball, so a big ball leaves big debris */
-function breakOnWall(b, vx, vy) {
-  const inward = vx > 0 ? -1 : 1,
-    speed = Math.abs(vx),
-    wall = inward > 0 ? 0 : viewWidth;
+function breakOnEdge(b, inward, vx, vy) {
+  const speed = Math.abs(vx * inward.x + vy * inward.y),
+    top = inward.y > 0,
+    x = clamp(b.x, b.r, viewWidth - b.r),
+    y = Math.max(b.y, b.r);
   let area = b.r * b.r * 0.9;
   while (area > 1) {
     /* a few large chunks first, then more and more small crumbs */
@@ -149,29 +151,34 @@ function breakOnWall(b, vx, vy) {
       reach = Math.sqrt(Math.random()) * (b.r - r * 0.5),
       dx = Math.cos(angle) * reach,
       dy = Math.sin(angle) * reach,
-      light = 1.3 - r / b.r;
+      light = 1.3 - r / b.r,
+      rebound = speed * randomBetween(0.04, 0.3) * light;
     addClump(
-      clamp(b.x + dx, r, viewWidth - r),
-      b.y + dy,
-      inward * speed * randomBetween(0.04, 0.3) * light + dx * 4,
-      vy * 0.35 + dy * 6 * light + randomBetween(-90, 20),
+      clamp(x + dx, r, viewWidth - r),
+      Math.max(y + dy, r),
+      top ? vx * 0.35 + dx * 6 * light + randomBetween(-55, 55) : inward.x * rebound + dx * 4,
+      top ? rebound + dy * 4 : vy * 0.35 + dy * 6 * light + randomBetween(-90, 20),
       r,
     );
     area -= r * r;
   }
   /* powder that sprays off the point of impact */
-  for (let i = 0; i < b.r * b.r * 0.3; i++)
+  for (let i = 0; i < b.r * b.r * 0.3; i++) {
+    const along = randomBetween(-b.r, b.r),
+      off = randomBetween(1, 4),
+      out = randomBetween(10, 40 + speed * 0.25);
     specks.push({
-      x: clamp(b.x + inward * -b.r, wall - 1, wall + 1) + inward * randomBetween(1, 4),
-      y: b.y + randomBetween(-b.r, b.r),
-      vx: inward * randomBetween(10, 40 + speed * 0.25),
-      vy: randomBetween(-90, 50),
+      x: top ? x + along : x - inward.x * (b.r - off),
+      y: top ? off : y + along,
+      vx: top ? randomBetween(-70, 70) : inward.x * out,
+      vy: top ? out : randomBetween(-90, 50),
       r: randomBetween(0.5, 0.8 + b.r * 0.06),
       t: randomBetween(0.3, 0.9),
       g: 160,
       a: randomBetween(0.4, 0.95),
       drag: 2.5,
     });
+  }
   balls = balls.filter((a) => a !== b);
 }
 
