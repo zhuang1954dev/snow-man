@@ -133,12 +133,46 @@ function hitsSideEdge(b) {
 }
 
 function smashAgainstEdge(b) {
-  const x = clamp(b.x, b.r, viewWidth - b.r);
-  for (const q of wholeStack(b)) {
-    q.x = x;
-    q.vx = -b.vx; /* the pieces bounce back into view */
-    shatterBall(q);
+  for (const q of wholeStack(b)) breakOnWall(q, b.vx, b.vy);
+}
+
+/* the pieces add up to about the size of the ball, so a big ball leaves big debris */
+function breakOnWall(b, vx, vy) {
+  const inward = vx > 0 ? -1 : 1,
+    speed = Math.abs(vx),
+    wall = inward > 0 ? 0 : viewWidth;
+  let area = b.r * b.r * 0.9;
+  while (area > 1) {
+    /* a few large chunks first, then more and more small crumbs */
+    const r = Math.max(1, b.r * (0.12 + 0.36 * Math.pow(Math.random(), 1.8))),
+      angle = randomBetween(0, TAU),
+      reach = Math.sqrt(Math.random()) * (b.r - r * 0.5),
+      dx = Math.cos(angle) * reach,
+      dy = Math.sin(angle) * reach,
+      light = 1.3 - r / b.r;
+    addClump(
+      clamp(b.x + dx, r, viewWidth - r),
+      b.y + dy,
+      inward * speed * randomBetween(0.04, 0.3) * light + dx * 4,
+      vy * 0.35 + dy * 6 * light + randomBetween(-90, 20),
+      r,
+    );
+    area -= r * r;
   }
+  /* powder that sprays off the point of impact */
+  for (let i = 0; i < b.r * b.r * 0.3; i++)
+    specks.push({
+      x: clamp(b.x + inward * -b.r, wall - 1, wall + 1) + inward * randomBetween(1, 4),
+      y: b.y + randomBetween(-b.r, b.r),
+      vx: inward * randomBetween(10, 40 + speed * 0.25),
+      vy: randomBetween(-90, 50),
+      r: randomBetween(0.5, 0.8 + b.r * 0.06),
+      t: randomBetween(0.3, 0.9),
+      g: 160,
+      a: randomBetween(0.4, 0.95),
+      drag: 2.5,
+    });
+  balls = balls.filter((a) => a !== b);
 }
 
 function collideBalls() {
