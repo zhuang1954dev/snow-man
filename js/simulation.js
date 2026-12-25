@@ -86,6 +86,10 @@ function updateFreeBalls(dt) {
     b.vy += 1150 * dt;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
+    if (hitsSideEdge(b)) {
+      smashAgainstEdge(b);
+      continue;
+    }
     if (b.fly && !ballAbove(b) && b.vy > 0 && tryStack(b)) continue;
     if (isOverGround(b.x) && was < groundAt(b.x) + 12) {
       const y = restingY(b);
@@ -119,6 +123,21 @@ function updateFreeBalls(dt) {
     b.rot += ((b.x - px) / b.r) * (ballAbove(b) ? 0 : 1);
     if (b.y > viewHeight + 60 || b.x < -60 || b.x > viewWidth + 60)
       balls = balls.filter((a) => !wholeStack(b).includes(a));
+  }
+}
+
+/* a ball thrown into the left or right side of the screen breaks apart */
+function hitsSideEdge(b) {
+  const speed = 60;
+  return (b.x - b.r <= 0 && b.vx < -speed) || (b.x + b.r >= viewWidth && b.vx > speed);
+}
+
+function smashAgainstEdge(b) {
+  const x = clamp(b.x, b.r, viewWidth - b.r);
+  for (const q of wholeStack(b)) {
+    q.x = x;
+    q.vx = -b.vx; /* the pieces bounce back into view */
+    shatterBall(q);
   }
 }
 
