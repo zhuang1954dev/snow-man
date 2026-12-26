@@ -8,7 +8,6 @@ const captureScene = () => ({
   endless,
   frost,
   unbreakable,
-  hammering,
   /* reduced motion forces the snow off, which is not the player's choice */
   snowing: reducedMotion ? undefined : snowing,
   h: [...snowHeights].map((v) => Math.round(v * 10) / 10),
@@ -27,7 +26,6 @@ const isValidScene = (d) => d?.v === SAVE_VERSION && Array.isArray(d.balls) && d
 
 function restoreSwitches(d) {
   unbreakable = !!d.unbreakable;
-  hammering = !!d.hammering;
   if (!reducedMotion) {
     snowing = d.snowing ?? true;
     for (const f of flakes) f.off = !snowing;

@@ -21,7 +21,7 @@ https://zhuang1954dev.github.io/snow-man/
 - 關閉時暗：透明度 0.3、沒有底色，滑鼠停留也不變亮。
 - 只放圖示不放文字，並設定 `aria-label`、`title` 與 `aria-pressed`。
 - 亮暗只由 `aria-pressed` 決定，樣式寫在 `css/style.css` 的共用 `button` 規則，不為單一按鈕另寫樣式。
-- 所有按鈕的狀態都要存檔，重新開啟網頁後保留上次狀態；沒有存檔時才用預設值。
+- 按鈕狀態都要存檔，重新開啟網頁後保留上次狀態；沒有存檔時才用預設值。唯一例外是錘子：不存檔，每次開啟網頁都是關閉。
 - 開關一律用 `js/input.js` 的 `bindSwitch` 綁定，用 `showSwitch` 更新狀態。
 
 | 按鈕（由左到右） | id | 預設 | 啟用時 |

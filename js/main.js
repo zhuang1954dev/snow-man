@@ -52,10 +52,8 @@ function start(d) {
     restoreScene(d);
   } else createInitialScene();
   showSwitch('endless', endless);
-  showSwitch('hammer', hammering);
   showSwitch('sturdy', unbreakable);
   if (!reducedMotion) showSwitch('snow', snowing);
-  showHammerCursor();
   startAutosave();
   if (reducedMotion) byId('snow').hidden = true;
   requestAnimationFrame((t) => {
