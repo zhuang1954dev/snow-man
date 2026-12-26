@@ -111,7 +111,8 @@ addEventListener('pointercancel', releaseBall);
 addEventListener(
   'touchmove',
   (e) => {
-    if (held) e.preventDefault();
+    /* must block from the first move, or the browser takes over the gesture and cancels the drag */
+    if (held || grab || pan) e.preventDefault();
   },
   {
     passive: false,
