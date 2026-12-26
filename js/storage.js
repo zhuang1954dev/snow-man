@@ -7,6 +7,9 @@ const captureScene = () => ({
   v: SAVE_VERSION,
   frost,
   unbreakable,
+  hammering,
+  /* reduced motion forces the snow off, which is not the player's choice */
+  snowing: reducedMotion ? undefined : snowing,
   h: [...snowHeights].map((v) => Math.round(v * 10) / 10),
   balls: balls.map((b) => ({
     x: b.x / viewWidth,
@@ -24,6 +27,11 @@ const isValidScene = (d) => d?.v === SAVE_VERSION && Array.isArray(d.balls) && d
 function restoreScene(d) {
   frost = d.frost;
   unbreakable = !!d.unbreakable;
+  hammering = !!d.hammering;
+  if (!reducedMotion) {
+    snowing = d.snowing ?? true;
+    for (const f of flakes) f.off = !snowing;
+  }
   balls = d.balls.map((b) => {
     const x = clamp(b.x * viewWidth, b.r, viewWidth - b.r);
     return Object.assign(createBall(x, groundAt(x) - b.u, b.r), {
