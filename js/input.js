@@ -1,4 +1,24 @@
 /* 指標與按鈕操作 */
+const DRAG_START = 5;
+
+/* takes the ball together with everything stacked on it */
+function pickUp(b, e) {
+  const x = e.clientX,
+    y = e.clientY - cameraY;
+  b.below = b.from = null;
+  b.vx = b.vy = 0;
+  held = {
+    b,
+    id: e.pointerId,
+    dx: b.x - x,
+    dy: b.y - y,
+    x,
+    y,
+    sy: e.clientY,
+    on: !b.fly && y > groundAt(x) - 70,
+  };
+}
+
 addEventListener(
   'pointerdown',
   (e) => {
@@ -6,7 +26,7 @@ addEventListener(
       x: e.clientX,
       y: e.clientY,
     };
-    if (held || pan || e.button) return;
+    if (held || pan || grab || e.button) return;
     const x = e.clientX,
       y = e.clientY - cameraY,
       pad = e.pointerType === 'touch' ? 9 : 3,
@@ -19,9 +39,11 @@ addEventListener(
       else shatterBall(b);
       return;
     }
-    /* a finished snowman stays put; only the hammer breaks it by hand */
-    if (b && wholeStack(b).length > 2) {
+    /* a stacked ball comes off once it is dragged, so a mere tap leaves the snowman alone */
+    if (b && wholeStack(b).length > 1) {
       e.preventDefault();
+      document.activeElement?.blur?.();
+      grab = { b, id: e.pointerId, x: e.clientX, y: e.clientY };
       return;
     }
     if (!b) {
@@ -43,18 +65,7 @@ addEventListener(
     }
     e.preventDefault();
     document.activeElement?.blur?.();
-    b.below = b.from = null;
-    b.vx = b.vy = 0;
-    held = {
-      b,
-      id: e.pointerId,
-      dx: b.x - x,
-      dy: b.y - y,
-      x,
-      y,
-      sy: e.clientY,
-      on: !b.fly && y > groundAt(x) - 70,
-    };
+    pickUp(b, e);
   },
   {
     passive: false,
@@ -66,6 +77,13 @@ addEventListener('pointermove', (e) => {
     x: e.clientX,
     y: e.clientY,
   };
+  if (
+    e.pointerId === grab?.id &&
+    Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > DRAG_START
+  ) {
+    if (balls.includes(grab.b)) pickUp(grab.b, e);
+    grab = null;
+  }
   if (held && e.pointerId === held.id) {
     held.x = e.clientX;
     held.sy = e.clientY;
@@ -75,6 +93,7 @@ addEventListener('pointermove', (e) => {
 
 const releaseBall = (e) => {
   if (e.pointerId === pan?.id) pan = null;
+  if (e.pointerId === grab?.id) grab = null;
   if (!held || e.pointerId !== held.id) return;
   const b = held.b;
   held = null;
@@ -82,7 +101,7 @@ const releaseBall = (e) => {
   b.vx = clamp(b.vx, -900, 900);
   b.vy = clamp(b.vy, -900, 900);
   b.fly = true;
-  if (Math.hypot(b.vx, b.vy) < 260 && !ballAbove(b)) tryStack(b);
+  if (Math.hypot(b.vx, b.vy) < 260) tryStack(b);
 };
 
 addEventListener('pointerup', releaseBall);

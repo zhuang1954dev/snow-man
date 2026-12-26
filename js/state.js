@@ -17,7 +17,8 @@ let viewWidth = 0,
 let cameraY = 0,
   cameraV = 0,
   cameraWait = 0,
-  pan = null;
+  pan = null,
+  grab = null; /* a stacked ball that is pressed but not dragged yet */
 
 let snowing = !reducedMotion,
   unbreakable = false,

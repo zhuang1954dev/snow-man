@@ -99,7 +99,7 @@ function updateFreeBalls(dt) {
       for (const q of wholeStack(b)) breakOnEdge(q, edge, vx, vy);
       continue;
     }
-    if (b.fly && !b.from && !ballAbove(b) && b.vy > 0 && tryStack(b)) continue;
+    if (b.fly && !b.from && b.vy > 0 && tryStack(b)) continue;
     if (isOverGround(b.x) && was < groundAt(b.x) + 12) {
       const y = restingY(b);
       if (b.y >= y) {

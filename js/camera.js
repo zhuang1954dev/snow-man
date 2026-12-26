@@ -2,8 +2,10 @@
 const RETURN_DELAY = 2.5;
 
 const cameraLimit = () => {
+  const carried = held ? stackFrom(held.b) : [];
   let top = Infinity;
-  for (const b of balls) if (b.below && !b.fly) top = Math.min(top, b.y - b.r);
+  for (const b of balls)
+    if (b.below && !b.fly && !carried.includes(b)) top = Math.min(top, b.y - b.r);
   return Math.max(0, viewHeight * 0.45 - top);
 };
 
