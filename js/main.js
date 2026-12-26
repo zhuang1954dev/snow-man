@@ -42,9 +42,16 @@ function start(d) {
     x: viewWidth * 0.8,
     y: groundY - 60,
   };
-  if (!isValidScene(d)) d = loadScene();
-  if (isValidScene(d)) restoreScene(d);
-  else createInitialScene();
+  if (isValidScene(d)) endless = d.endless ?? true;
+  else {
+    endless = loadMode();
+    d = loadScene();
+  }
+  if (isValidScene(d)) {
+    restoreSwitches(d);
+    restoreScene(d);
+  } else createInitialScene();
+  showSwitch('endless', endless);
   showSwitch('hammer', hammering);
   showSwitch('sturdy', unbreakable);
   if (!reducedMotion) showSwitch('snow', snowing);

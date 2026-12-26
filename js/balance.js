@@ -45,6 +45,8 @@ function updateStacks(dt) {
       b.sway = b.swayV = 0;
       continue;
     }
+    /* the original scene slides every ball to the middle and never tips over */
+    if (!endless) for (const a of c.slice(1)) a.off *= 1 - Math.min(1, dt * 9);
     const rise = c.map((a, i) => {
       if (!i) return 0;
       const d = (c[i - 1].r + a.r) * 0.83;
@@ -54,12 +56,13 @@ function updateStacks(dt) {
       { lean, i: weak } = weakestJoint(c),
       /* taller stacks swing slower */
       w = 9 * Math.sqrt(60 / (60 + tall));
-    b.swayV -= jolt * 0.05;
-    b.swayV += (w * w * (clamp(lean, -1, 1) * 8 - b.sway) - 0.22 * w * b.swayV) * dt;
+    if (endless) b.swayV -= jolt * 0.05;
+    else b.sway = b.swayV = 0;
+    if (endless) b.swayV += (w * w * (clamp(lean, -1, 1) * 8 - b.sway) - 0.22 * w * b.swayV) * dt;
     b.sway += b.swayV * dt;
     const tip = lean + b.sway / SWAY_LIMIT;
     if (unbreakable) b.sway = clamp(b.sway, -SWAY_LIMIT, SWAY_LIMIT);
-    else if (Math.abs(tip) > 1) {
+    else if (endless && Math.abs(tip) > 1) {
       toppleStack(c, weak, Math.sign(tip));
       continue;
     }

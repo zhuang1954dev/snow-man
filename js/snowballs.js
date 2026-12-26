@@ -101,6 +101,15 @@ function tryStack(a) {
       d = Math.hypot(dx, a.y - b.y),
       n = wholeStack(b).length + stackFrom(a).length;
     if (d > (a.r + b.r) * 1.06 || Math.abs(dx) > b.r * 0.9 || a.y > b.y - b.r * 0.4) continue;
+    if (!endless && (n > 3 || a.r > b.r * 1.35)) {
+      /* one ball too many, or one too big, brings the original snowman down */
+      if (!unbreakable && wholeStack(b).length > 1) {
+        const lands = !ballAbove(a) && a.y <= b.y - b.r;
+        collapseSnowman(b, dx, lands ? a : undefined);
+        return true;
+      }
+      continue;
+    }
     bottomBall(b).swayV += clamp(a.vx, -260, 260) * 0.08;
     a.below = b;
     a.vx = a.vy = a.sway = a.swayV = 0;
@@ -118,7 +127,9 @@ function tryStack(a) {
       n === 2
         ? '雪人有臉了，再疊一顆會圍上圍巾。'
         : n === 3
-          ? '雪人完成了，還可以繼續往上疊。'
+          ? endless
+            ? '雪人完成了，還可以繼續往上疊。'
+            : '雪人完成了。'
           : `疊到第 ${n} 顆了。`,
     );
     return true;
