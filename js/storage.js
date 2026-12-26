@@ -14,6 +14,7 @@ const captureScene = () => ({
     r: b.r,
     s: b.s,
     rot: b.rot,
+    off: Math.round(b.off * 10) / 10,
     b: balls.indexOf(b.below),
   })),
 });
@@ -29,7 +30,7 @@ function restoreScene(d) {
       s: b.s,
       rot: b.rot,
       age: 9,
-      off: 0,
+      off: b.off || 0,
     });
   });
   d.balls.forEach((b, i) => {

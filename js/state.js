@@ -13,6 +13,12 @@ let viewWidth = 0,
   falls = [],
   held = null;
 
+/* how far the view has moved up, and an empty-sky drag that moves it */
+let cameraY = 0,
+  cameraV = 0,
+  cameraWait = 0,
+  pan = null;
+
 let snowing = !reducedMotion,
   unbreakable = false,
   look = {

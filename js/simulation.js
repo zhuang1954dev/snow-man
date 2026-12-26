@@ -5,6 +5,7 @@ function update(dt, t) {
   accumulateSnow(dt, t);
   updateFalls(dt);
   relaxSnow();
+  updateCamera(dt);
   updateHeldBall(dt);
   updateFreeBalls(dt);
   collideBalls();
@@ -19,7 +20,8 @@ function updateFlakes(dt, t) {
     f.y += f.v * dt;
     f.x += (Math.sin(t * 0.7 + f.p) * 7 + wind * 9) * dt;
     f.p += dt * 0.2;
-    let hit = isOverGround(f.x) && f.y > groundAt(f.x) - heightAt(f.x) && f.y < groundAt(f.x) + 14;
+    const y = f.y - cameraY,
+      hit = isOverGround(f.x) && y > groundAt(f.x) - heightAt(f.x) && y < groundAt(f.x) + 14;
     if (hit || f.y > viewHeight + 6) Object.assign(f, createFlake(randomBetween(-40, -4)));
     if (f.x < -5) f.x = viewWidth + 4;
     if (f.x > viewWidth + 5) f.x = -4;
@@ -49,11 +51,12 @@ function updateHeldBall(dt) {
       px = b.x,
       py = b.y,
       z = Math.exp(-dt * 9);
+    held.y = held.sy - cameraY;
     held.dx *= z;
     held.dy *= z;
     const k = 1 - Math.exp(-dt * 48),
       x = clamp(px + (held.x + held.dx - px) * k, b.r, viewWidth - b.r),
-      ty = Math.max(b.r, held.y + held.dy);
+      ty = Math.max(b.r - cameraY, held.y + held.dy);
     b.x = x;
     let y = py + (ty - py) * k;
     const ground = isOverGround(x) && py + b.r < groundAt(x) + 16 ? restingY(b) : 1e9;
@@ -74,7 +77,7 @@ function updateHeldBall(dt) {
     b.rot += (b.x - px) / b.r;
     const a = 1 - Math.exp(-dt * 26);
     b.vx += ((b.x - px) / dt - b.vx) * a;
-    b.vy += ((b.y - py) / dt - b.vy) * a;
+    b.vy += ((b.y - py) / dt + cameraV - b.vy) * a;
   }
 }
 
@@ -96,7 +99,7 @@ function updateFreeBalls(dt) {
       for (const q of wholeStack(b)) breakOnEdge(q, edge, vx, vy);
       continue;
     }
-    if (b.fly && !ballAbove(b) && b.vy > 0 && tryStack(b)) continue;
+    if (b.fly && !b.from && !ballAbove(b) && b.vy > 0 && tryStack(b)) continue;
     if (isOverGround(b.x) && was < groundAt(b.x) + 12) {
       const y = restingY(b);
       if (b.y >= y) {
@@ -113,7 +116,10 @@ function updateFreeBalls(dt) {
           b.st = 0;
         }
         b.vy = hard > 330 ? -hard * 0.16 : 0;
-        if (!b.vy) b.fly = false;
+        if (!b.vy) {
+          b.fly = false;
+          b.from = null;
+        }
         const mv = Math.abs(b.x - px);
         if (mv > 0.02) {
           b.roll += mv / b.r;
@@ -135,7 +141,7 @@ function updateFreeBalls(dt) {
 /* which side of the screen a thrown ball breaks on, as the direction pointing back into view */
 function edgeHitBy(b) {
   const speed = 60;
-  if (b.y - b.r <= 0 && b.vy < -speed) return { x: 0, y: 1 };
+  if (b.y - b.r <= -cameraY && b.vy < -speed) return { x: 0, y: 1 };
   if (b.x - b.r <= 0 && b.vx < -speed) return { x: 1, y: 0 };
   if (b.x + b.r >= viewWidth && b.vx > speed) return { x: -1, y: 0 };
   return null;
@@ -146,7 +152,7 @@ function bounceOffEdge(b, inward) {
     b.x = clamp(b.x, b.r, viewWidth - b.r);
     b.vx *= -0.3;
   } else {
-    b.y = b.r;
+    b.y = b.r - cameraY;
     b.vy *= -0.3;
   }
 }
@@ -156,7 +162,7 @@ function breakOnEdge(b, inward, vx, vy) {
   const speed = Math.abs(vx * inward.x + vy * inward.y),
     top = inward.y > 0,
     x = clamp(b.x, b.r, viewWidth - b.r),
-    y = Math.max(b.y, b.r);
+    y = Math.max(b.y, b.r - cameraY);
   let area = b.r * b.r * 0.9;
   while (area > 1) {
     /* a few large chunks first, then more and more small crumbs */
@@ -169,7 +175,7 @@ function breakOnEdge(b, inward, vx, vy) {
       rebound = speed * randomBetween(0.04, 0.3) * light;
     addClump(
       clamp(x + dx, r, viewWidth - r),
-      Math.max(y + dy, r),
+      Math.max(y + dy, r - cameraY),
       top ? vx * 0.35 + dx * 6 * light + randomBetween(-55, 55) : inward.x * rebound + dx * 4,
       top ? rebound + dy * 4 : vy * 0.35 + dy * 6 * light + randomBetween(-90, 20),
       r,
@@ -183,7 +189,7 @@ function breakOnEdge(b, inward, vx, vy) {
       out = randomBetween(10, 40 + speed * 0.25);
     specks.push({
       x: top ? x + along : x - inward.x * (b.r - off),
-      y: top ? off : y + along,
+      y: top ? off - cameraY : y + along,
       vx: top ? randomBetween(-70, 70) : inward.x * out,
       vy: top ? out : randomBetween(-90, 50),
       r: randomBetween(0.5, 0.8 + b.r * 0.06),
@@ -196,9 +202,9 @@ function breakOnEdge(b, inward, vx, vy) {
   balls = balls.filter((a) => a !== b);
 }
 
-/* an unbreakable snowman stands still and the ball glances off its upper parts */
-function bounceOffSnowman(a, upper) {
-  for (const q of upper) {
+/* the ball glances off the upper parts of a snowman and sets it swaying */
+function bounceOffSnowman(a, c) {
+  for (const q of c.slice(1)) {
     const reach = (q.r + a.r) * 0.94,
       d = Math.hypot(a.x - q.x, a.y - q.y);
     if (d >= reach) continue;
@@ -215,6 +221,7 @@ function bounceOffSnowman(a, upper) {
     if (into < 0) {
       a.vx -= into * 1.3 * nx;
       a.vy -= into * 1.3 * ny;
+      c[0].swayV += into * nx * 0.3;
     }
   }
 }
@@ -224,12 +231,12 @@ function collideBalls() {
   for (const a of R)
     for (const b of R) {
       if (a === b || !balls.includes(a) || !balls.includes(b)) continue;
-      const cb = wholeStack(b);
-      if (!ballAbove(a) && cb.length > 1 && unbreakable) bounceOffSnowman(a, cb.slice(1));
-      else if (!ballAbove(a) && cb.length > 1) {
-        /* a thrown ball knocks a snowman down */
-        const v = Math.hypot(a.vx, a.vy);
+      const cb = Math.abs(a.x - b.x) < 160 ? wholeStack(b) : [b];
+      if (!ballAbove(a) && cb.length > 1 && a.from !== b) {
+        /* a thrown ball knocks a snowman down, one that merely drops past it does not */
+        const v = Math.hypot(a.vx, a.vy * 0.25);
         if (
+          !unbreakable &&
           v > (cb.length > 2 ? 130 : 300) &&
           cb.some((q) => Math.hypot(q.x - a.x, q.y - a.y) < (q.r + a.r) * 0.94)
         ) {
@@ -239,6 +246,7 @@ function collideBalls() {
           if (a.r < 9) shatterBall(a);
           continue;
         }
+        bounceOffSnowman(a, cb);
       }
       if (a.x > b.x) continue;
       const dx = b.x - a.x,
@@ -256,26 +264,13 @@ function collideBalls() {
     }
 }
 
-function updateStacks(dt) {
-  for (const b of balls)
-    if (!b.below)
-      for (let p = b, a = ballAbove(b); a; p = a, a = ballAbove(a)) {
-        a.off *= 1 - Math.min(1, dt * 9);
-        const ty = p.y - (p.r + a.r) * 0.83;
-        a.x = p.x + a.off;
-        a.y += (ty - a.y) * Math.min(1, dt * 30);
-        if (Math.abs(a.y - ty) > 50) a.y = ty;
-        a.rot += (Math.round(a.rot / TAU) * TAU - a.rot) * Math.min(1, dt * 10);
-      }
-}
-
 function updateFaces(dt) {
   for (const b of balls) {
     b.st += dt;
     b.age += dt;
     const k = Math.min(1, dt * 7),
       dx = look.x - b.x,
-      dy = look.y - b.y;
+      dy = look.y - cameraY - b.y;
     b.fx += ((Math.abs(dx) < 14 ? dx / 60 : clamp(dx / 70, -1, 1)) - b.fx) * k;
     b.fy += (clamp(dy / 170, -1, 1) - b.fy) * k;
   }

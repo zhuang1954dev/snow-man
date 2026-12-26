@@ -170,11 +170,16 @@ function paintBackdrop() {
 function render(t) {
   if (!backdrop || Math.abs(frost - paintedFrost) > 0.03) paintBackdrop();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(backdrop, 0, 0);
+  if (cameraY) {
+    ctx.fillStyle = '#151617';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.drawImage(backdrop, 0, Math.round(cameraY * pixelRatio));
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   ctx.fillStyle = '#b9b9b7';
   for (const f of flakes) if (!f.off) drawChip(f, f.r, f.a);
   ctx.globalAlpha = 1;
+  ctx.translate(0, cameraY);
   const roots = balls.filter((b) => !b.below);
   for (const b of roots) if (held?.b !== b && !b.fly) drawSnowman(b, t);
   falls.forEach(drawFall);

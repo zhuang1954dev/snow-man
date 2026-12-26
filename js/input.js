@@ -6,9 +6,9 @@ addEventListener(
       x: e.clientX,
       y: e.clientY,
     };
-    if (held || e.button) return;
+    if (held || pan || e.button) return;
     const x = e.clientX,
-      y = e.clientY,
+      y = e.clientY - cameraY,
       pad = e.pointerType === 'touch' ? 9 : 3,
       dist = (a) => Math.hypot(a.x - x, a.y - y) - a.r;
     let b = balls.filter((a) => dist(a) < pad).sort((p, q) => dist(p) - dist(q))[0];
@@ -24,16 +24,19 @@ addEventListener(
         heightAt(x, 6) < 1.6 ||
         y < groundAt(x) - heightAt(x, 4) - 20 ||
         y > groundAt(x) + 46
-      )
+      ) {
+        if (cameraLimit() > 0) pan = { id: e.pointerId, y: e.clientY - cameraY };
         return;
-      if (balls.length >= 30) return;
+      }
+      /* stacked balls do not count, so a snowman can grow without end */
+      if (balls.filter((a) => !a.below && !ballAbove(a)).length >= 30) return;
       b = createBall(x, groundAt(x) - heightAt(x, 3) - 3, 5);
       balls.push(b);
       rollOverSnow(b, 5, 0);
     }
     e.preventDefault();
     document.activeElement?.blur?.();
-    b.below = null;
+    b.below = b.from = null;
     b.vx = b.vy = 0;
     held = {
       b,
@@ -42,6 +45,7 @@ addEventListener(
       dy: b.y - y,
       x,
       y,
+      sy: e.clientY,
       on: !b.fly && y > groundAt(x) - 70,
     };
   },
@@ -57,14 +61,17 @@ addEventListener('pointermove', (e) => {
   };
   if (held && e.pointerId === held.id) {
     held.x = e.clientX;
-    held.y = e.clientY;
+    held.sy = e.clientY;
   }
+  if (e.pointerId === pan?.id) moveCamera(e.clientY - pan.y);
 });
 
 const releaseBall = (e) => {
+  if (e.pointerId === pan?.id) pan = null;
   if (!held || e.pointerId !== held.id) return;
   const b = held.b;
   held = null;
+  cameraWait = RETURN_DELAY;
   b.vx = clamp(b.vx, -900, 900);
   b.vy = clamp(b.vy, -900, 900);
   b.fly = true;
@@ -84,6 +91,10 @@ addEventListener(
     passive: false,
   },
 );
+
+addEventListener('wheel', (e) => {
+  if (!held) moveCamera(cameraY - e.deltaY);
+});
 
 byId('sturdy').onclick = () => {
   unbreakable = !unbreakable;

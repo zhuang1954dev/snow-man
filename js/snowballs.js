@@ -8,6 +8,12 @@ const createBall = (x, y, r) => ({
   rot: randomBetween(0, 6),
   roll: 0,
   below: null,
+  /* sideways shift from the ball below; sway and its speed belong to the bottom ball */
+  off: 0,
+  sway: 0,
+  swayV: 0,
+  lastVx: 0,
+  from: null, /* the stack this ball is falling off */
   fly: false,
   sq: 0,
   st: 9,
@@ -95,17 +101,9 @@ function tryStack(a) {
       d = Math.hypot(dx, a.y - b.y),
       n = wholeStack(b).length + stackFrom(a).length;
     if (d > (a.r + b.r) * 1.06 || Math.abs(dx) > b.r * 0.9 || a.y > b.y - b.r * 0.4) continue;
-    if (n > 3 || a.r > b.r * 1.35) {
-      if (!unbreakable && wholeStack(b).length > 1) {
-        const all = stackFrom(a);
-        if (all.length > 1 || a.y > b.y - b.r) collapseSnowman(b, dx);
-        else collapseSnowman(b, dx, a);
-        return true;
-      }
-      continue;
-    }
+    bottomBall(b).swayV += clamp(a.vx, -260, 260) * 0.08;
     a.below = b;
-    a.vx = a.vy = 0;
+    a.vx = a.vy = a.sway = a.swayV = 0;
     a.fly = false;
     a.off = dx;
     const c = wholeStack(b);
@@ -116,7 +114,13 @@ function tryStack(a) {
     c[c.length - 1].age = 0;
     c[c.length - 1].fx = 0;
     c[c.length - 1].fy = 0;
-    announce(n === 3 ? '雪人完成了。' : '雪人有臉了，再疊一顆會圍上圍巾。');
+    announce(
+      n === 2
+        ? '雪人有臉了，再疊一顆會圍上圍巾。'
+        : n === 3
+          ? '雪人完成了，還可以繼續往上疊。'
+          : `疊到第 ${n} 顆了。`,
+    );
     return true;
   }
 }
