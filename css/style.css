@@ -58,20 +58,25 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  margin-left: 4px;
   cursor: pointer;
   transition:
     background 0.15s,
     opacity 0.2s;
 }
-button:hover {
-  background: #ffffff12;
+button[hidden] {
+  display: none;
+}
+button[aria-pressed="true"] {
+  background: #ffffff1f;
+  color: #fff;
 }
 button:focus-visible {
   outline: 2px solid #d9704f;
   outline-offset: -2px;
 }
 button[aria-pressed="false"] {
-  opacity: 0.4;
+  opacity: 0.3;
 }
 svg {
   width: 21px;
