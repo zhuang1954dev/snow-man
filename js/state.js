@@ -21,6 +21,7 @@ let cameraY = 0,
 
 let snowing = !reducedMotion,
   unbreakable = false,
+  hammering = false,
   look = {
     x: 0,
     y: 0,

@@ -13,13 +13,20 @@ addEventListener(
       dist = (a) => Math.hypot(a.x - x, a.y - y) - a.r;
     let b = balls.filter((a) => dist(a) < pad).sort((p, q) => dist(p) - dist(q))[0];
     if (e.target.closest('button')) return;
+    if (b && hammering) {
+      e.preventDefault();
+      if (wholeStack(b).length > 1) collapseSnowman(b, b.x - x);
+      else shatterBall(b);
+      return;
+    }
+    /* a finished snowman stays put; only the hammer breaks it by hand */
     if (b && wholeStack(b).length > 2) {
       e.preventDefault();
-      if (!unbreakable) collapseSnowman(b, b.x - x);
       return;
     }
     if (!b) {
       if (
+        hammering ||
         !isOverGround(x) ||
         heightAt(x, 6) < 1.6 ||
         y < groundAt(x) - heightAt(x, 4) - 20 ||
@@ -95,6 +102,12 @@ addEventListener(
 addEventListener('wheel', (e) => {
   if (!held) moveCamera(cameraY - e.deltaY);
 });
+
+byId('hammer').onclick = () => {
+  hammering = !hammering;
+  byId('hammer').setAttribute('aria-pressed', hammering);
+  document.body.classList.toggle('hammering', hammering);
+};
 
 byId('sturdy').onclick = () => {
   unbreakable = !unbreakable;

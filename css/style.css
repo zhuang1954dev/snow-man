@@ -29,6 +29,9 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
+body.hammering {
+  cursor: crosshair;
+}
 main {
   height: 100%;
   display: flex;
