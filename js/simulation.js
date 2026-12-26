@@ -88,6 +88,10 @@ function updateFreeBalls(dt) {
     b.y += b.vy * dt;
     const edge = edgeHitBy(b);
     if (edge) {
+      if (unbreakable && ballAbove(b)) {
+        bounceOffEdge(b, edge);
+        continue;
+      }
       const { vx, vy } = b;
       for (const q of wholeStack(b)) breakOnEdge(q, edge, vx, vy);
       continue;
@@ -137,6 +141,16 @@ function edgeHitBy(b) {
   return null;
 }
 
+function bounceOffEdge(b, inward) {
+  if (inward.x) {
+    b.x = clamp(b.x, b.r, viewWidth - b.r);
+    b.vx *= -0.3;
+  } else {
+    b.y = b.r;
+    b.vy *= -0.3;
+  }
+}
+
 /* the pieces add up to about the size of the ball, so a big ball leaves big debris */
 function breakOnEdge(b, inward, vx, vy) {
   const speed = Math.abs(vx * inward.x + vy * inward.y),
@@ -182,13 +196,37 @@ function breakOnEdge(b, inward, vx, vy) {
   balls = balls.filter((a) => a !== b);
 }
 
+/* an unbreakable snowman stands still and the ball glances off its upper parts */
+function bounceOffSnowman(a, upper) {
+  for (const q of upper) {
+    const reach = (q.r + a.r) * 0.94,
+      d = Math.hypot(a.x - q.x, a.y - q.y);
+    if (d >= reach) continue;
+    let nx = d ? (a.x - q.x) / d : 0,
+      ny = d ? (a.y - q.y) / d : -1;
+    /* never balances on the very top */
+    if (Math.abs(nx) < 0.15) nx = nx < 0 ? -0.15 : 0.15;
+    const l = Math.hypot(nx, ny);
+    nx /= l;
+    ny /= l;
+    a.x = q.x + nx * reach;
+    a.y = q.y + ny * reach;
+    const into = a.vx * nx + a.vy * ny;
+    if (into < 0) {
+      a.vx -= into * 1.3 * nx;
+      a.vy -= into * 1.3 * ny;
+    }
+  }
+}
+
 function collideBalls() {
   const R = balls.filter((b) => !b.below && held?.b !== b);
   for (const a of R)
     for (const b of R) {
       if (a === b || !balls.includes(a) || !balls.includes(b)) continue;
       const cb = wholeStack(b);
-      if (!ballAbove(a) && cb.length > 1) {
+      if (!ballAbove(a) && cb.length > 1 && unbreakable) bounceOffSnowman(a, cb.slice(1));
+      else if (!ballAbove(a) && cb.length > 1) {
         /* a thrown ball knocks a snowman down */
         const v = Math.hypot(a.vx, a.vy);
         if (

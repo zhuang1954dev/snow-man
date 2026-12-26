@@ -14,6 +14,7 @@ let viewWidth = 0,
   held = null;
 
 let snowing = !reducedMotion,
+  unbreakable = false,
   look = {
     x: 0,
     y: 0,

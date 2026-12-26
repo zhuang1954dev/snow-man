@@ -15,7 +15,7 @@ addEventListener(
     if (e.target.closest('button')) return;
     if (b && wholeStack(b).length > 2) {
       e.preventDefault();
-      collapseSnowman(b, b.x - x);
+      if (!unbreakable) collapseSnowman(b, b.x - x);
       return;
     }
     if (!b) {
@@ -84,6 +84,12 @@ addEventListener(
     passive: false,
   },
 );
+
+byId('sturdy').onclick = () => {
+  unbreakable = !unbreakable;
+  byId('sturdy').setAttribute('aria-pressed', unbreakable);
+  saveScene();
+};
 
 byId('snow').onclick = () => {
   snowing = !snowing;

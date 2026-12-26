@@ -42,23 +42,11 @@ function start(d) {
     x: viewWidth * 0.8,
     y: groundY - 60,
   };
-  if (d?.v === 4) {
-    frost = d.frost;
-    balls = d.balls.map((b) =>
-      Object.assign(createBall(worldLeft + b.x * (worldRight - worldLeft), groundY - b.u, b.r), {
-        s: b.s,
-        rot: b.rot,
-        age: 9,
-        off: 0,
-      }),
-    );
-    d.balls.forEach((b, i) => {
-      if (b.b >= 0) balls[i].below = balls[b.b];
-    });
-    for (let i = 0; i < snowHeights.length; i++)
-      snowHeights[i] =
-        d.h[Math.min(d.h.length - 1, Math.floor((i / snowHeights.length) * d.h.length))];
-  } else createInitialScene();
+  if (!isValidScene(d)) d = loadScene();
+  if (isValidScene(d)) restoreScene(d);
+  else createInitialScene();
+  byId('sturdy').setAttribute('aria-pressed', unbreakable);
+  startAutosave();
   if (reducedMotion) byId('snow').hidden = true;
   requestAnimationFrame((t) => {
     last = t;
@@ -68,19 +56,7 @@ function start(d) {
 
 const previewHost = window.claude?.hot;
 
-previewHost?.snapshot?.(() => ({
-  v: 4,
-  frost,
-  h: [...snowHeights].map((v) => Math.round(v * 10) / 10),
-  balls: balls.map((b) => ({
-    x: (b.x - worldLeft) / (worldRight - worldLeft),
-    u: groundY - b.y,
-    r: b.r,
-    s: b.s,
-    rot: b.rot,
-    b: balls.indexOf(b.below),
-  })),
-}));
+previewHost?.snapshot?.(captureScene);
 
 if (previewHost?.ready) previewHost.ready(start);
 else start(previewHost?.data);

@@ -96,7 +96,7 @@ function tryStack(a) {
       n = wholeStack(b).length + stackFrom(a).length;
     if (d > (a.r + b.r) * 1.06 || Math.abs(dx) > b.r * 0.9 || a.y > b.y - b.r * 0.4) continue;
     if (n > 3 || a.r > b.r * 1.35) {
-      if (wholeStack(b).length > 1) {
+      if (!unbreakable && wholeStack(b).length > 1) {
         const all = stackFrom(a);
         if (all.length > 1 || a.y > b.y - b.r) collapseSnowman(b, dx);
         else collapseSnowman(b, dx, a);

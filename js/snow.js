@@ -59,10 +59,8 @@ function accumulateSnow(dt, t) {
 }
 
 function resizeWorld() {
-  const ox0 = worldLeft,
-    ox1 = worldRight,
-    oy = groundY,
-    old = snowHeights;
+  const old = snowHeights,
+    spots = balls.map((b) => ({ x: b.x / viewWidth, u: groundAt(b.x) - b.y }));
   viewWidth = innerWidth;
   viewHeight = innerHeight;
   pixelRatio = Math.min(2.5, devicePixelRatio || 1);
@@ -83,10 +81,10 @@ function resizeWorld() {
         );
   }
   if (old.length)
-    for (const b of balls) {
-      b.x = worldLeft + ((b.x - ox0) / (ox1 - ox0)) * (worldRight - worldLeft);
-      b.y += groundY - oy;
-    }
+    balls.forEach((b, i) => {
+      b.x = clamp(spots[i].x * viewWidth, b.r, viewWidth - b.r);
+      b.y = groundAt(b.x) - spots[i].u;
+    });
   const want = reducedMotion ? 0 : Math.round(clamp((viewWidth * viewHeight) / 7000, 36, 130));
   while (flakes.length < want) flakes.push(createFlake(randomBetween(0, viewHeight)));
   flakes.length = want;
