@@ -126,8 +126,6 @@ addEventListener('wheel', (e) => {
 /* every button in the top right is a switch that works the same way: lit when on, dim when off */
 const showSwitch = (id, on) => byId(id).setAttribute('aria-pressed', on);
 
-const showHammerCursor = () => document.body.classList.toggle('hammering', hammering);
-
 const bindSwitch = (id, flip) => {
   byId(id).onclick = () => {
     showSwitch(id, flip());
@@ -142,7 +140,7 @@ bindSwitch('endless', () => {
 
 bindSwitch('hammer', () => {
   hammering = !hammering;
-  showHammerCursor();
+  document.body.classList.toggle('hammering', hammering);
   return hammering;
 });
 
