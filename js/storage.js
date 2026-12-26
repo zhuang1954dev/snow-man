@@ -5,6 +5,7 @@ const SAVE_KEY = 'snow-man',
 /* positions are stored relative to the view and the ground, so they fit any screen size */
 const captureScene = () => ({
   v: SAVE_VERSION,
+  endless,
   frost,
   unbreakable,
   hammering,
@@ -24,14 +25,17 @@ const captureScene = () => ({
 
 const isValidScene = (d) => d?.v === SAVE_VERSION && Array.isArray(d.balls) && d.h?.length > 0;
 
-function restoreScene(d) {
-  frost = d.frost;
+function restoreSwitches(d) {
   unbreakable = !!d.unbreakable;
   hammering = !!d.hammering;
   if (!reducedMotion) {
     snowing = d.snowing ?? true;
     for (const f of flakes) f.off = !snowing;
   }
+}
+
+function restoreScene(d) {
+  frost = d.frost;
   balls = d.balls.map((b) => {
     const x = clamp(b.x * viewWidth, b.r, viewWidth - b.r);
     return Object.assign(createBall(x, groundAt(x) - b.u, b.r), {
@@ -48,10 +52,34 @@ function restoreScene(d) {
     snowHeights[i] = d.h[Math.min(d.h.length - 1, Math.floor((i / snowHeights.length) * d.h.length))];
 }
 
-/* storage can be blocked or full; the game then simply runs without saving */
+/* the two scenes are saved apart; the endless one keeps the key that older saves already use */
+const sceneKey = () => (endless ? SAVE_KEY : `${SAVE_KEY}-classic`),
+  MODE_KEY = `${SAVE_KEY}-mode`;
+
+/* storage can be blocked or full; the game then simply remembers until the page closes */
+const remembered = {};
+
+const readSave = (key) => {
+  if (key in remembered) return remembered[key];
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const writeSave = (key, text) => {
+  remembered[key] = text;
+  try {
+    localStorage.setItem(key, text);
+  } catch {}
+};
+
+const loadMode = () => readSave(MODE_KEY) !== 'classic';
+
 const loadScene = () => {
   try {
-    return JSON.parse(localStorage.getItem(SAVE_KEY));
+    return JSON.parse(readSave(sceneKey()));
   } catch {
     return null;
   }
@@ -59,10 +87,24 @@ const loadScene = () => {
 
 const saveScene = () => {
   if (!viewWidth) return;
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(captureScene()));
-  } catch {}
+  writeSave(MODE_KEY, endless ? 'endless' : 'classic');
+  writeSave(sceneKey(), JSON.stringify(captureScene()));
 };
+
+/* leaves one scene as it is and opens the other; the other buttons stay as they are */
+function switchScene() {
+  saveScene();
+  endless = !endless;
+  held = grab = pan = null;
+  falls = [];
+  lumps = [];
+  specks = [];
+  cameraY = cameraV = cameraWait = 0;
+  const d = loadScene();
+  if (isValidScene(d)) restoreScene(d);
+  else createInitialScene();
+  announce(endless ? '無限堆疊。' : '原本堆疊，最多疊三顆。');
+}
 
 function startAutosave() {
   setInterval(() => {

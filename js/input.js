@@ -135,6 +135,11 @@ const bindSwitch = (id, flip) => {
   };
 };
 
+bindSwitch('endless', () => {
+  switchScene();
+  return endless;
+});
+
 bindSwitch('hammer', () => {
   hammering = !hammering;
   showHammerCursor();
