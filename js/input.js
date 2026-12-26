@@ -122,25 +122,36 @@ addEventListener('wheel', (e) => {
   if (!held) moveCamera(cameraY - e.deltaY);
 });
 
-byId('hammer').onclick = () => {
+/* every button in the top right is a switch that works the same way: lit when on, dim when off */
+const showSwitch = (id, on) => byId(id).setAttribute('aria-pressed', on);
+
+const showHammerCursor = () => document.body.classList.toggle('hammering', hammering);
+
+const bindSwitch = (id, flip) => {
+  byId(id).onclick = () => {
+    showSwitch(id, flip());
+    saveScene();
+  };
+};
+
+bindSwitch('hammer', () => {
   hammering = !hammering;
-  byId('hammer').setAttribute('aria-pressed', hammering);
-  document.body.classList.toggle('hammering', hammering);
-};
+  showHammerCursor();
+  return hammering;
+});
 
-byId('sturdy').onclick = () => {
+bindSwitch('sturdy', () => {
   unbreakable = !unbreakable;
-  byId('sturdy').setAttribute('aria-pressed', unbreakable);
-  saveScene();
-};
+  return unbreakable;
+});
 
-byId('snow').onclick = () => {
+bindSwitch('snow', () => {
   snowing = !snowing;
-  byId('snow').setAttribute('aria-pressed', snowing);
   if (snowing)
     for (const f of flakes)
       if (f.off) {
         f.off = false;
         f.y = randomBetween(-viewHeight * 0.6, 0);
       }
-};
+  return snowing;
+});

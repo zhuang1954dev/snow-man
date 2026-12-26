@@ -45,7 +45,10 @@ function start(d) {
   if (!isValidScene(d)) d = loadScene();
   if (isValidScene(d)) restoreScene(d);
   else createInitialScene();
-  byId('sturdy').setAttribute('aria-pressed', unbreakable);
+  showSwitch('hammer', hammering);
+  showSwitch('sturdy', unbreakable);
+  if (!reducedMotion) showSwitch('snow', snowing);
+  showHammerCursor();
   startAutosave();
   if (reducedMotion) byId('snow').hidden = true;
   requestAnimationFrame((t) => {
