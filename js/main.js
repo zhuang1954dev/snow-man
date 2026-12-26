@@ -45,7 +45,7 @@ function start(d) {
   if (!isValidScene(d)) d = loadScene();
   if (isValidScene(d)) restoreScene(d);
   else createInitialScene();
-  byId('sturdy').setAttribute('aria-pressed', unbreakable);
+  showSwitch('sturdy', unbreakable);
   startAutosave();
   if (reducedMotion) byId('snow').hidden = true;
   requestAnimationFrame((t) => {
