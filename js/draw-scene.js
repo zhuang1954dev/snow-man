@@ -176,6 +176,7 @@ function render(t) {
   }
   ctx.drawImage(backdrop, 0, Math.round(cameraY * pixelRatio));
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  drawSurprise();
   ctx.fillStyle = '#b9b9b7';
   for (const f of flakes) if (!f.off) drawChip(f, f.r, f.a);
   ctx.globalAlpha = 1;
