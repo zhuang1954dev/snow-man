@@ -18,6 +18,7 @@ const captureScene = () => ({
     s: b.s,
     rot: b.rot,
     off: Math.round(b.off * 10) / 10,
+    surprises: b.surprises,
     /* a piece that is tipping over is saved as loose balls */
     b: bottomBall(b).tilt ? -1 : balls.indexOf(b.below),
   })),
@@ -46,6 +47,11 @@ function restoreScene(d) {
   });
   d.balls.forEach((b, i) => {
     if (b.b >= 0) balls[i].below = balls[b.b];
+  });
+  /* older saves do not know; heights already reached then count as celebrated */
+  d.balls.forEach((b, i) => {
+    balls[i].surprises =
+      b.surprises ?? (balls[i].below ? 0 : surprisesAt(wholeStack(balls[i]).length));
   });
   for (let i = 0; i < snowHeights.length; i++)
     snowHeights[i] = d.h[Math.min(d.h.length - 1, Math.floor((i / snowHeights.length) * d.h.length))];
@@ -98,6 +104,7 @@ function switchScene() {
   falls = [];
   lumps = [];
   specks = [];
+  surprise = null;
   cameraY = cameraV = cameraWait = 0;
   const d = loadScene();
   if (isValidScene(d)) restoreScene(d);

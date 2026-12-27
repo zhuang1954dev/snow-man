@@ -13,6 +13,7 @@ const createBall = (x, y, r) => ({
   sway: 0,
   swayV: 0,
   lastVx: 0,
+  surprises: 0, /* how many surprises this snowman has already brought */
   tilt: null, /* set on the lowest ball of a piece that is tipping over */
   from: null, /* the stack this ball is falling off */
   fly: false,
@@ -125,6 +126,7 @@ function tryStack(a) {
     c[c.length - 1].age = 0;
     c[c.length - 1].fx = 0;
     c[c.length - 1].fy = 0;
+    const treat = celebrateHeight(c[0], n);
     announce(
       n === 2
         ? '雪人有臉了，再疊一顆會圍上圍巾。'
@@ -132,7 +134,7 @@ function tryStack(a) {
           ? endless
             ? '雪人完成了，還可以繼續往上疊。'
             : '雪人完成了。'
-          : `疊到第 ${n} 顆了。`,
+          : `疊到第 ${n} 顆了。${treat}`,
     );
     return true;
   }
