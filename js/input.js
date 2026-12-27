@@ -5,7 +5,7 @@ const DRAG_START = 5;
 function pickUp(b, e) {
   const x = e.clientX,
     y = e.clientY - cameraY;
-  b.below = b.from = null;
+  b.below = b.from = b.tilt = null;
   b.vx = b.vy = 0;
   held = {
     b,

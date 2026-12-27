@@ -78,12 +78,14 @@ function drawBall(b, next) {
   ctx.restore();
 }
 
-function drawArm(b, s, k, t) {
+function drawArm(b, s, k, t, turn) {
   if (k <= 0) return;
   const r = b.r,
     wave = Math.sin(t * 1.3 + s) * 0.04;
   ctx.save();
-  ctx.translate(b.x + s * r * 0.82, b.y + r * 0.02);
+  ctx.translate(b.x, b.y);
+  ctx.rotate(turn);
+  ctx.translate(s * r * 0.82, r * 0.02);
   ctx.scale(s * k, k);
   ctx.rotate(wave);
   drawTwig(r);
@@ -167,16 +169,19 @@ function drawSnowman(b, t) {
     top = c[n - 1],
     r = top.r,
     k = n > 1 ? easeOutBack((top.age - 0.28) / 0.3) : 0,
-    body = c[n - 2];
+    body = c[n - 2],
+    turn = b.tilt?.angle ?? 0;
   if (n > 1) {
-    drawArm(body, -1, k, t);
-    drawArm(body, 1, k, t);
+    drawArm(body, -1, k, t, turn);
+    drawArm(body, 1, k, t, turn);
   }
   c.forEach((a, i) => drawBall(a, i < n - 1));
   if (n < 2 || k <= 0) return;
   if (n > 2) {
     ctx.save();
-    ctx.translate(top.x, top.y + r * 0.93);
+    ctx.translate(top.x, top.y);
+    ctx.rotate(turn);
+    ctx.translate(0, r * 0.93);
     ctx.scale(k, k);
     drawScarf(r, t);
     ctx.restore();
@@ -185,7 +190,9 @@ function drawSnowman(b, t) {
     e = top.fy,
     blink = (t * 0.8 + top.s[0]) % 4.2 < 0.1;
   ctx.save();
-  ctx.translate(top.x + f * r * 0.17, top.y - r * 0.12 + e * r * 0.12);
+  ctx.translate(top.x, top.y);
+  ctx.rotate(turn);
+  ctx.translate(f * r * 0.17, -r * 0.12 + e * r * 0.12);
   ctx.fillStyle = '#333';
   for (const s of [-1, 1]) {
     ctx.beginPath();
