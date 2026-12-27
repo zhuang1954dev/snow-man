@@ -1,5 +1,9 @@
 /* 疊高後的平衡：搖晃、傾倒與斷開 */
 const SWAY_LIMIT = 28,
+  SWAY_REACH = 5,
+  PRESS = 0.03,
+  FIRM_LEAST = 0.55,
+  RECOIL = 60,
   FALL_PULL = 1150;
 
 /* where two pressed-together balls touch: the middle of the flat contact and half its width */
@@ -16,19 +20,23 @@ function contactBetween(p, a, dx, dy) {
   };
 }
 
-/* how close the stack is to tipping: 1 means the weight above a contact hangs past its edge */
-function weakestJoint(c, rise) {
-  const xs = [0];
-  for (let i = 1; i < c.length; i++) xs.push(xs[i - 1] + c[i].off);
+/* the bend a swaying stack shows: nothing at the foot, most at the top */
+const bendOf = (sway, tall) => sway * Math.max(0.7, Math.sqrt(tall / 90));
+
+/* how close the stack is to tipping: 1 means the weight above a contact hangs past its edge.
+   xs are the real positions of the balls, so a sway weighs most on the lower contacts */
+function weakestJoint(c, rise, xs) {
   let mass = 0,
     moment = 0,
     worst = { lean: 0, i: 1 };
   for (let i = c.length - 1; i > 0; i--) {
     const m = c[i].r ** 3,
-      at = contactBetween(c[i - 1], c[i], c[i].off, -rise[i]);
+      at = contactBetween(c[i - 1], c[i], xs[i] - xs[i - 1], -rise[i]);
     mass += m;
     moment += m * xs[i];
-    const lean = (moment / mass - xs[i - 1] - at.x) / Math.max(1, at.half * at.tx);
+    /* packed snow gives way sooner the more it carries */
+    const firm = Math.max(FIRM_LEAST, 1 - PRESS * (mass / m - 1)),
+      lean = (moment / mass - xs[i - 1] - at.x) / Math.max(1, at.half * at.tx * firm);
     if (Math.abs(lean) > Math.abs(worst.lean)) worst = { lean, i };
   }
   return worst;
@@ -49,7 +57,12 @@ function toppleStack(c, from, dir) {
   a.fly = true;
   a.sway = a.swayV = 0;
   a.tilt = { on: p, from: c[0], ox, oy, dir, angle: 0, speed: dir * 0.25 };
-  c[0].sway *= 0.3;
+  /* what stays keeps its bend */
+  const height = (n) => c[0].y - c[n].y || 1,
+    kept = height(from - 1),
+    all = height(c.length - 1);
+  c[0].sway =
+    from > 1 ? (bendOf(c[0].sway, all) * (kept / all) ** 2) / bendOf(1, kept) : 0;
   c[0].swayV = 0;
   announce('沒放穩，雪人倒了。');
 }
@@ -102,7 +115,10 @@ function updateTilt(c, dt) {
 function breakTilt(c) {
   const f = c[0].tilt,
     px = f.on.x + f.ox,
-    py = f.on.y + f.oy;
+    py = f.on.y + f.oy,
+    weigh = (l) => l.reduce((q, b) => q + b.r ** 3, 0);
+  /* leaving pushes back on what stays */
+  bottomBall(f.on).swayV -= f.dir * RECOIL * Math.min(1.5, weigh(c) / weigh(wholeStack(f.on)));
   for (const b of c) {
     b.vx = f.on.vx - f.speed * (b.y - py);
     b.vy = f.speed * (b.x - px);
@@ -134,29 +150,42 @@ function updateStacks(dt) {
       const d = (c[i - 1].r + a.r) * 0.83;
       return Math.sqrt(Math.max(d * d - a.off * a.off, d * d * 0.2));
     });
-    const tall = rise.reduce((q, v) => q + v, 0),
-      { lean, i: weak } = weakestJoint(c, rise),
-      /* taller stacks swing slower */
-      w = 9 * Math.sqrt(60 / (60 + tall));
-    if (endless) b.swayV -= jolt * 0.05;
-    else b.sway = b.swayV = 0;
-    if (endless) b.swayV += (w * w * (clamp(lean, -1, 1) * 8 - b.sway) - 0.22 * w * b.swayV) * dt;
-    b.sway += b.swayV * dt;
-    const tip = lean + b.sway / SWAY_LIMIT;
-    if (unbreakable) b.sway = clamp(b.sway, -SWAY_LIMIT, SWAY_LIMIT);
-    else if (endless && Math.abs(tip) > 1) {
-      toppleStack(c, weak, Math.sign(tip));
-      continue;
+    /* where every ball sits when nothing sways, and how high */
+    const rest = [0],
+      up = [0];
+    for (let i = 1; i < c.length; i++) {
+      rest.push(rest[i - 1] + c[i].off);
+      up.push(up[i - 1] + rise[i]);
     }
-    const bend = b.sway * Math.max(0.7, Math.sqrt(tall / 90));
-    let x = b.x,
-      up = 0;
+    const tall = up[c.length - 1],
+      bent = () => {
+        const bend = bendOf(b.sway, tall);
+        return rest.map((x, i) => x + bend * (up[i] / tall) ** 2);
+      };
+    let xs = rest;
+    if (endless) {
+      /* taller stacks swing slower */
+      const w = 9 * Math.sqrt(60 / (60 + tall)),
+        pull = clamp(weakestJoint(c, rise, rest).lean, -1, 1) * SWAY_REACH;
+      b.swayV -= jolt * 0.05;
+      b.swayV += (w * w * (pull - b.sway) - 0.22 * w * b.swayV) * dt;
+      b.sway += b.swayV * dt;
+      if (unbreakable) b.sway = clamp(b.sway, -SWAY_LIMIT, SWAY_LIMIT);
+      xs = bent();
+      /* what is left stands until the piece on top has gone, then it may follow */
+      const top = c[c.length - 1];
+      if (!unbreakable && !balls.some((q) => q.tilt?.on === top)) {
+        const { lean, i } = weakestJoint(c, rise, xs);
+        if (Math.abs(lean) > 1) {
+          toppleStack(c, i, Math.sign(lean));
+          continue;
+        }
+      }
+    } else b.sway = b.swayV = 0;
     for (let i = 1; i < c.length; i++) {
       const a = c[i],
         ty = c[i - 1].y - rise[i];
-      x += a.off;
-      up += rise[i];
-      a.x = x + bend * (up / tall) ** 2;
+      a.x = b.x + xs[i];
       a.y += (ty - a.y) * Math.min(1, dt * 30);
       if (Math.abs(a.y - ty) > 50) a.y = ty;
       a.rot += (Math.round(a.rot / TAU) * TAU - a.rot) * Math.min(1, dt * 10);
