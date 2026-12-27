@@ -13,6 +13,7 @@ const createBall = (x, y, r) => ({
   sway: 0,
   swayV: 0,
   lastVx: 0,
+  tilt: null, /* set on the lowest ball of a piece that is tipping over */
   from: null, /* the stack this ball is falling off */
   fly: false,
   sq: 0,
@@ -96,7 +97,8 @@ const addClump = (x, y, vx, vy, r) =>
 
 function tryStack(a) {
   for (const b of balls) {
-    if (b === a || ballAbove(b) || bottomBall(b) === bottomBall(a)) continue;
+    if (b === a || ballAbove(b) || bottomBall(b) === bottomBall(a) || bottomBall(b).tilt)
+      continue;
     const dx = a.x - b.x,
       d = Math.hypot(dx, a.y - b.y),
       n = wholeStack(b).length + stackFrom(a).length;
@@ -151,13 +153,13 @@ const addBurst = (x, y, n, v = 70) => {
 };
 
 function shatterBall(b) {
-  for (let i = 0; i < 7; i++)
+  for (let i = 0; i < 7 + Math.max(0, b.r - 9); i++)
     addClump(
       b.x + randomBetween(-4, 4),
       b.y,
       randomBetween(-90, 90) + b.vx * 0.15,
       randomBetween(-130, -20),
-      randomBetween(1.2, 2.8),
+      randomBetween(1.2, Math.max(2.8, b.r * 0.28)),
     );
   const c = columnAt(b.x),
     w = b.r * 1.5;

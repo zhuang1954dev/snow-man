@@ -18,7 +18,8 @@ const captureScene = () => ({
     s: b.s,
     rot: b.rot,
     off: Math.round(b.off * 10) / 10,
-    b: balls.indexOf(b.below),
+    /* a piece that is tipping over is saved as loose balls */
+    b: bottomBall(b).tilt ? -1 : balls.indexOf(b.below),
   })),
 });
 

@@ -1,38 +1,116 @@
-/* 疊高後的平衡：搖晃與倒下 */
-const SWAY_LIMIT = 20;
+/* 疊高後的平衡：搖晃、傾倒與斷開 */
+const SWAY_LIMIT = 28,
+  FALL_PULL = 1150;
 
-/* how close the stack is to tipping: 1 means the weight above a joint hangs past its support */
-function weakestJoint(c) {
+/* where two pressed-together balls touch: the middle of the flat contact and half its width */
+function contactBetween(p, a, dx, dy) {
+  const d = Math.hypot(dx, dy) || 1,
+    along = clamp((d * d + p.r * p.r - a.r * a.r) / (2 * d), -p.r, p.r);
+  return {
+    x: (dx * along) / d,
+    y: (dy * along) / d,
+    half: Math.max(1, Math.sqrt(p.r * p.r - along * along)),
+    /* direction along the contact, pointing right */
+    tx: -dy / d,
+    ty: dx / d,
+  };
+}
+
+/* how close the stack is to tipping: 1 means the weight above a contact hangs past its edge */
+function weakestJoint(c, rise) {
   const xs = [0];
   for (let i = 1; i < c.length; i++) xs.push(xs[i - 1] + c[i].off);
   let mass = 0,
     moment = 0,
     worst = { lean: 0, i: 1 };
   for (let i = c.length - 1; i > 0; i--) {
-    const m = c[i].r * c[i].r,
-      p = c[i - 1];
+    const m = c[i].r ** 3,
+      at = contactBetween(c[i - 1], c[i], c[i].off, -rise[i]);
     mass += m;
     moment += m * xs[i];
-    const joint = xs[i - 1] + (c[i].off * p.r) / (p.r + c[i].r),
-      lean = (moment / mass - joint) / (0.45 * Math.min(p.r, c[i].r));
+    const lean = (moment / mass - xs[i - 1] - at.x) / Math.max(1, at.half * at.tx);
     if (Math.abs(lean) > Math.abs(worst.lean)) worst = { lean, i };
   }
   return worst;
 }
 
-/* the upper part comes loose and falls to the side it leans, faster the higher it stood */
+/* the part above the weak contact tips over its edge in one piece */
 function toppleStack(c, from, dir) {
-  const foot = c[from].y;
+  const p = c[from - 1],
+    a = c[from],
+    at = contactBetween(p, a, a.x - p.x, a.y - p.y),
+    ox = at.x + dir * at.half * at.tx,
+    oy = at.y + dir * at.half * at.ty;
   for (const b of c.slice(from)) {
-    b.below = null;
-    b.from = c[0];
-    b.fly = true;
-    b.vx = c[0].vx + dir * Math.min(420, 45 + (foot - b.y) * 1.3 + randomBetween(0, 25));
-    b.vy = 0;
+    b.armX = b.x - p.x - ox;
+    b.armY = b.y - p.y - oy;
   }
+  a.below = null;
+  a.fly = true;
+  a.sway = a.swayV = 0;
+  a.tilt = { on: p, from: c[0], ox, oy, dir, angle: 0, speed: dir * 0.25 };
   c[0].sway *= 0.3;
   c[0].swayV = 0;
   announce('沒放穩，雪人倒了。');
+}
+
+/* gravity turns the piece faster the further it leans; a tall one starts slowly */
+function updateTilt(c, dt) {
+  const f = c[0].tilt;
+  let mass = 0,
+    turn = 0,
+    inertia = 0;
+  const cos = Math.cos(f.angle),
+    sin = Math.sin(f.angle);
+  for (const b of c) {
+    const m = b.r ** 3;
+    mass += m;
+    turn += m * (b.armX * cos - b.armY * sin);
+    inertia += m * (b.armX ** 2 + b.armY ** 2 + 0.4 * b.r * b.r);
+  }
+  const lever = f.dir * Math.max(1.5, (turn / mass) * f.dir);
+  f.speed += ((FALL_PULL * lever * mass) / inertia) * dt;
+  const step = f.speed * dt;
+  f.angle += step;
+  const px = f.on.x + f.ox,
+    py = f.on.y + f.oy,
+    co = Math.cos(f.angle),
+    si = Math.sin(f.angle);
+  for (const b of c) {
+    b.x = px + b.armX * co - b.armY * si;
+    b.y = py + b.armX * si + b.armY * co;
+    b.rot += step;
+  }
+  const own = wholeStack(f.on),
+    hits = c.some(
+      (b) =>
+        b.y + b.r > groundAt(b.x) - heightAt(b.x) ||
+        balls.some(
+          (q) =>
+            !c.includes(q) &&
+            !own.includes(q) &&
+            held?.b !== q &&
+            Math.hypot(q.x - b.x, q.y - b.y) < (q.r + b.r) * 0.9,
+        ),
+    );
+  /* a long piece cannot hold itself together for as long as a single ball can roll over */
+  if (hits || !balls.includes(f.on) || Math.abs(f.angle) > (c.length > 2 ? 0.6 : 0.85))
+    breakTilt(c);
+}
+
+/* the piece comes apart; every ball flies on with the speed it had */
+function breakTilt(c) {
+  const f = c[0].tilt,
+    px = f.on.x + f.ox,
+    py = f.on.y + f.oy;
+  for (const b of c) {
+    b.vx = f.on.vx - f.speed * (b.y - py);
+    b.vy = f.speed * (b.x - px);
+    b.below = b.tilt = null;
+    b.from = f.from;
+    b.fly = true;
+    b.off = 0;
+  }
 }
 
 function updateStacks(dt) {
@@ -41,6 +119,10 @@ function updateStacks(dt) {
     const c = wholeStack(b),
       jolt = b.vx - b.lastVx;
     b.lastVx = b.vx;
+    if (b.tilt) {
+      updateTilt(c, dt);
+      continue;
+    }
     if (c.length < 2) {
       b.sway = b.swayV = 0;
       continue;
@@ -53,7 +135,7 @@ function updateStacks(dt) {
       return Math.sqrt(Math.max(d * d - a.off * a.off, d * d * 0.2));
     });
     const tall = rise.reduce((q, v) => q + v, 0),
-      { lean, i: weak } = weakestJoint(c),
+      { lean, i: weak } = weakestJoint(c, rise),
       /* taller stacks swing slower */
       w = 9 * Math.sqrt(60 / (60 + tall));
     if (endless) b.swayV -= jolt * 0.05;

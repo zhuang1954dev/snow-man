@@ -59,6 +59,7 @@ function accumulateSnow(dt, t) {
 }
 
 function resizeWorld() {
+  for (const b of balls) if (b.tilt) breakTilt(stackFrom(b));
   const old = snowHeights,
     spots = balls.map((b) => ({ x: b.x / viewWidth, u: groundAt(b.x) - b.y }));
   viewWidth = innerWidth;

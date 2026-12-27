@@ -83,7 +83,7 @@ function updateHeldBall(dt) {
 
 function updateFreeBalls(dt) {
   for (const b of [...balls]) {
-    if (b.below || held?.b === b || !balls.includes(b)) continue;
+    if (b.below || b.tilt || held?.b === b || !balls.includes(b)) continue;
     const px = b.x,
       was = b.y + b.r;
     b.vy += 1150 * dt;
@@ -106,7 +106,8 @@ function updateFreeBalls(dt) {
         const hard = b.vy;
         b.y += (y - b.y) * (1 - Math.exp(-dt * 28));
         if (b.y - y > 4) b.y = y + 4;
-        if (hard > 620 && b.r < 9 && !ballAbove(b)) {
+        /* small balls break easily; big ones only when a snowman drops them from high up */
+        if (hard > (b.from ? 700 : b.r < 9 ? 620 : Infinity) && !ballAbove(b)) {
           shatterBall(b);
           continue;
         }
@@ -202,10 +203,43 @@ function breakOnEdge(b, inward, vx, vy) {
   balls = balls.filter((a) => a !== b);
 }
 
-/* the ball glances off the upper parts of a snowman and sets it swaying */
+/* two loose balls push each other away; the heavier one gives way less */
+function bounceApart(a, b) {
+  const reach = (a.r + b.r) * 0.95,
+    dx = b.x - a.x,
+    dy = b.y - a.y,
+    d = Math.hypot(dx, dy);
+  if (d >= reach) return;
+  const nx = d ? dx / d : 0,
+    ny = d ? dy / d : 1,
+    ma = a.r ** 3,
+    mb = b.r ** 3,
+    ka = mb / (ma + mb),
+    kb = 1 - ka,
+    gap = (reach - d) * 0.6;
+  a.x -= nx * gap * ka;
+  a.y -= ny * gap * ka;
+  b.x += nx * gap * kb;
+  b.y += ny * gap * kb;
+  /* a crowd never squeezes a ball out of view */
+  a.x = clamp(a.x, a.r, viewWidth - a.r);
+  b.x = clamp(b.x, b.r, viewWidth - b.r);
+  const into = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+  if (into >= 0) return;
+  const push = into * (into < -60 ? 1.3 : 1);
+  a.vx += push * nx * ka;
+  a.vy += push * ny * ka;
+  b.vx -= push * nx * kb;
+  b.vy -= push * ny * kb;
+  if (into < -200) addBurst(a.x + dx / 2, a.y + dy / 2, 3, 40);
+}
+
+/* the ball glances off a snowman and sets it swaying */
 function bounceOffSnowman(a, c) {
-  for (const q of c.slice(1)) {
-    const reach = (q.r + a.r) * 0.94,
+  /* the original scene leaves the bottom ball to the sideways push below */
+  for (const q of endless ? c : c.slice(1)) {
+    /* a ball that has just come off still sits pressed into the one it left */
+    const reach = (q.r + a.r) * (a.from === c[0] ? 0.83 : 0.94),
       d = Math.hypot(a.x - q.x, a.y - q.y);
     if (d >= reach) continue;
     let nx = d ? (a.x - q.x) / d : 0,
@@ -221,25 +255,32 @@ function bounceOffSnowman(a, c) {
     if (into < 0) {
       a.vx -= into * 1.3 * nx;
       a.vy -= into * 1.3 * ny;
-      c[0].swayV += into * nx * 0.3;
+      if (q !== c[0]) c[0].swayV += into * nx * (a.from === c[0] ? 0.08 : 0.3);
     }
   }
 }
 
 function collideBalls() {
-  const R = balls.filter((b) => !b.below && held?.b !== b);
+  const R = balls.filter((b) => !b.below && !b.tilt && held?.b !== b);
+  const carrying = new Set(balls.map((b) => b.below));
   for (const a of R)
     for (const b of R) {
-      if (a === b || !balls.includes(a) || !balls.includes(b)) continue;
+      if (!carrying.has(a) && !carrying.has(b) && Math.abs(a.x - b.x) > a.r + b.r) continue;
+      if (a === b || a.tilt || b.tilt || !balls.includes(a) || !balls.includes(b)) continue;
       const cb = Math.abs(a.x - b.x) < 160 ? wholeStack(b) : [b];
-      if (!ballAbove(a) && cb.length > 1 && a.from !== b) {
+      if (endless && !ballAbove(a) && a.from === b && cb.length > 1) bounceOffSnowman(a, cb);
+      else if (!ballAbove(a) && cb.length > 1 && a.from !== b) {
         /* a thrown ball knocks a snowman down, one that merely drops past it does not */
-        const v = Math.hypot(a.vx, a.vy * 0.25);
-        if (
-          !unbreakable &&
-          v > (cb.length > 2 ? 130 : 300) &&
-          cb.some((q) => Math.hypot(q.x - a.x, q.y - a.y) < (q.r + a.r) * 0.94)
-        ) {
+        const v = Math.hypot(a.vx, a.vy * 0.25),
+          hit = cb.findIndex((q) => Math.hypot(q.x - a.x, q.y - a.y) < (q.r + a.r) * 0.94);
+        if (!unbreakable && v > (cb.length > 2 ? 130 : 300) && hit >= 0) {
+          if (endless) {
+            /* knocked over from where it was hit */
+            toppleStack(cb, Math.max(1, hit), Math.sign(a.vx || cb[hit].x - a.x) || 1);
+            bounceOffSnowman(a, cb);
+            if (a.r < 9) shatterBall(a);
+            continue;
+          }
           a.vx *= -0.25;
           a.vy = -60;
           collapseSnowman(b, b.x - a.x || 1);
@@ -247,6 +288,10 @@ function collideBalls() {
           continue;
         }
         bounceOffSnowman(a, cb);
+      }
+      if (endless && !(ballAbove(a) && ballAbove(b))) {
+        if (a.x <= b.x && !ballAbove(a) && !ballAbove(b)) bounceApart(a, b);
+        continue;
       }
       if (a.x > b.x) continue;
       const dx = b.x - a.x,
