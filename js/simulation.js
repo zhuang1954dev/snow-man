@@ -48,17 +48,40 @@ function updateHeldBall(dt) {
     const b = held.b,
       px = b.x,
       py = b.y,
-      z = Math.exp(-dt * 9);
-    held.dx *= z;
-    held.dy *= z;
+      z = Math.exp(-dt * 9),
+      /* the ball stays where it was grabbed; only an offset beyond its own size is drawn in */
+      drawIn = (d) => {
+        const kept = clamp(d, -b.r, b.r);
+        return kept + (d - kept) * z;
+      };
+    held.dx = drawIn(held.dx);
+    if (!held.on) held.dy = drawIn(held.dy);
+    held.slack *= Math.exp(-dt * 16);
     const k = 1 - Math.exp(-dt * 48),
-      x = clamp(px + (held.x + held.dx - px) * k, b.r, viewWidth - b.r),
-      ty = Math.max(b.r, held.y + held.dy);
+      x = clamp(px + (held.x + held.dx - px) * k, b.r, viewWidth - b.r);
     b.x = x;
-    let y = py + (ty - py) * k;
     const ground = isOverGround(x) && py + b.r < groundAt(x) + 16 ? restingY(b) : 1e9;
-    /* stays on the snow until it is clearly lifted, and glides over uneven ground */
-    held.on = ground < 1e9 && (held.on ? ty > ground - 13 : y > ground - 1);
+    if (held.on && ground < 1e9) {
+      /* sideways movement follows the ground, so only a real upward pull lifts the ball */
+      const follow = held.settled ? 1 - Math.exp(-Math.abs(x - px) * 0.05) : 1;
+      held.dy += (ground - held.y - held.dy) * follow;
+      if (!held.settled) held.grip = held.dy; /* where the hand was when the ball met the snow */
+      held.settled = true;
+    }
+    const ty = Math.max(b.r, held.y + held.dy),
+      wasOn = held.on,
+      /* a shaky hand while rolling needs a little more room than a straight lift */
+      lift = 6 + 4 * Math.min(1, Math.abs(x - px) / dt / 60);
+    held.on =
+      ground < 1e9 &&
+      ty > ground - (wasOn ? lift : 1) &&
+      !(wasOn && ground - held.y - held.grip > 14);
+    if (wasOn !== held.on) held.settled = false;
+    if (wasOn && !held.on) {
+      held.dy = Math.min(held.dy, ground - 2 - held.y); /* clear of the snow, so it stays lifted */
+      held.slack = py - held.y - held.dy; /* leaves the snow without a jump */
+    }
+    let y = py + (Math.max(b.r, held.y + held.dy) + held.slack - py) * k;
     if (held.on) {
       const mv = Math.abs(x - px),
         d = Math.sign(x - px);

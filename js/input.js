@@ -9,16 +9,19 @@ addEventListener(
     if (held || e.button) return;
     const x = e.clientX,
       y = e.clientY,
-      pad = e.pointerType === 'touch' ? 9 : 3,
+      touch = e.pointerType === 'touch',
+      /* loose balls are easy to grab; a finished snowman must be touched to knock it down */
+      pad = (a) => (wholeStack(a).length > 2 ? (touch ? 9 : 3) : touch ? 16 : 6),
       dist = (a) => Math.hypot(a.x - x, a.y - y) - a.r;
-    let b = balls.filter((a) => dist(a) < pad).sort((p, q) => dist(p) - dist(q))[0];
+    let b = balls.filter((a) => dist(a) < pad(a)).sort((p, q) => dist(p) - dist(q))[0];
     if (e.target.closest('button')) return;
     if (b && wholeStack(b).length > 2) {
       e.preventDefault();
       collapseSnowman(b, b.x - x);
       return;
     }
-    if (!b) {
+    const isNew = !b;
+    if (isNew) {
       if (
         !isOverGround(x) ||
         heightAt(x, 6) < 1.6 ||
@@ -33,6 +36,7 @@ addEventListener(
     }
     e.preventDefault();
     document.activeElement?.blur?.();
+    const onSnow = !b.below && !b.fly && (isNew || b.y > restingY(b) - 6);
     b.below = null;
     b.vx = b.vy = 0;
     held = {
@@ -42,7 +46,10 @@ addEventListener(
       dy: b.y - y,
       x,
       y,
-      on: !b.fly && y > groundAt(x) - 70,
+      on: onSnow,
+      settled: false,
+      grip: 0,
+      slack: 0,
     };
   },
   {
