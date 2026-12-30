@@ -47,15 +47,21 @@ function start(d) {
     endless = loadMode();
     d = loadScene();
   }
+  loadBest();
   if (isValidScene(d)) {
     restoreSwitches(d);
     restoreScene(d);
   } else createInitialScene();
   showSwitch('endless', endless);
   showSwitch('sturdy', unbreakable);
-  if (!reducedMotion) showSwitch('snow', snowing);
+  showSwitch('ranking', ranking);
+  showRanking();
+  if (!reducedMotion) {
+    showSwitch('snow', snowing);
+    showSwitch('wind', blowing);
+  }
   startAutosave();
-  if (reducedMotion) byId('snow').hidden = true;
+  if (reducedMotion) byId('snow').hidden = byId('wind').hidden = true;
   requestAnimationFrame((t) => {
     last = t;
     frame(t);

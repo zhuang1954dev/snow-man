@@ -20,6 +20,12 @@ function contactBetween(p, a, dx, dy) {
   };
 }
 
+/* how much higher a ball sits than the one it rests on */
+const riseBetween = (p, a) => {
+  const d = (p.r + a.r) * 0.83;
+  return Math.sqrt(Math.max(d * d - a.off * a.off, d * d * 0.2));
+};
+
 /* the bend a swaying stack shows: nothing at the foot, most at the top */
 const bendOf = (sway, tall) => sway * Math.max(0.7, Math.sqrt(tall / 90));
 
@@ -141,15 +147,13 @@ function updateStacks(dt) {
     }
     if (c.length < 2) {
       b.sway = b.swayV = 0;
+      b.guarded = false;
       continue;
     }
+    if (unbreakable) for (const a of c) a.guarded = true;
     /* the original scene slides every ball to the middle and never tips over */
     if (!endless) for (const a of c.slice(1)) a.off *= 1 - Math.min(1, dt * 9);
-    const rise = c.map((a, i) => {
-      if (!i) return 0;
-      const d = (c[i - 1].r + a.r) * 0.83;
-      return Math.sqrt(Math.max(d * d - a.off * a.off, d * d * 0.2));
-    });
+    const rise = c.map((a, i) => (i ? riseBetween(c[i - 1], a) : 0));
     /* where every ball sits when nothing sways, and how high */
     const rest = [0],
       up = [0];

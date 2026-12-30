@@ -14,6 +14,7 @@ const createBall = (x, y, r) => ({
   swayV: 0,
   lastVx: 0,
   surprises: 0, /* how many surprises this snowman has already brought */
+  guarded: false, /* part of a snowman that the shield has kept from falling */
   tilt: null, /* set on the lowest ball of a piece that is tipping over */
   from: null, /* the stack this ball is falling off */
   fly: false,
@@ -126,6 +127,7 @@ function tryStack(a) {
     c[c.length - 1].age = 0;
     c[c.length - 1].fx = 0;
     c[c.length - 1].fy = 0;
+    recordStack(c);
     const treat = celebrateHeight(c[0], n);
     announce(
       n === 2
