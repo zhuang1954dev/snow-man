@@ -160,6 +160,12 @@ bindSwitch('snow', () => {
   return snowing;
 });
 
+bindSwitch('wind', () => {
+  blowing = !blowing;
+  if (!blowing) calmWind();
+  return blowing;
+});
+
 bindSwitch('ranking', () => {
   ranking = !ranking;
   showRanking();

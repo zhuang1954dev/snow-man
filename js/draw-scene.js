@@ -177,6 +177,7 @@ function render(t) {
   ctx.drawImage(backdrop, 0, Math.round(cameraY * pixelRatio));
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   drawSurprise();
+  drawWindLines();
   ctx.fillStyle = '#b9b9b7';
   for (const f of flakes) if (!f.off) drawChip(f, f.r, f.a);
   ctx.globalAlpha = 1;
@@ -196,6 +197,7 @@ function render(t) {
     }
   });
   drawSnow();
+  drawLitter(true);
   for (const b of roots) if (held?.b === b || b.fly) drawSnowman(b, t);
   falls.forEach((f) => drawParts(f, t));
   ctx.fillStyle = SNOW_COLOR;
@@ -213,6 +215,8 @@ function render(t) {
       ctx.fillStyle = SNOW_COLOR;
       ctx.restore();
     }
+  drawLitter(false);
+  ctx.fillStyle = SNOW_COLOR;
   for (const p of specks) drawChip(p, p.r, p.a * Math.min(1, p.t * 2.5));
   ctx.globalAlpha = 1;
 }

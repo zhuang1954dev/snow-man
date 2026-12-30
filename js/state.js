@@ -21,6 +21,7 @@ let cameraY = 0,
   grab = null; /* a stacked ball that is pressed but not dragged yet */
 
 let snowing = !reducedMotion,
+  blowing = !reducedMotion, /* whether gusts of wind come by */
   endless = true, /* endless stacking, or the original three-ball scene */
   unbreakable = false,
   hammering = false,

@@ -1,6 +1,7 @@
 /* 每一步的模擬 */
 function update(dt, t) {
   wind = Math.sin(t * 0.35) * 0.5 + Math.sin(t * 0.9 + 1) * 0.3;
+  updateWind(dt);
   updateFlakes(dt, t);
   accumulateSnow(dt, t);
   updateFalls(dt);
@@ -17,9 +18,10 @@ function update(dt, t) {
 }
 
 function updateFlakes(dt, t) {
+  const push = gustForce() * 190;
   for (const f of flakes) {
     f.y += f.v * dt;
-    f.x += (Math.sin(t * 0.7 + f.p) * 7 + wind * 9) * dt;
+    f.x += (Math.sin(t * 0.7 + f.p) * 7 + wind * 9 + push * (0.6 + f.r * 0.4)) * dt;
     f.p += dt * 0.2;
     const y = f.y - cameraY,
       hit = isOverGround(f.x) && y > groundAt(f.x) - heightAt(f.x) && y < groundAt(f.x) + 14;
