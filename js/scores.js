@@ -1,4 +1,4 @@
-/* 排行榜：無限堆疊的歷史最高紀錄，只留第一名 */
+/* 最高紀錄：無限堆疊疊過最多顆的雪人，只留第一名 */
 const BEST_KEY = 'snow-man-best';
 
 /* balls, height, guarded (built with the shield on at some point) and the time it was set */
