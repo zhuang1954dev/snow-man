@@ -56,12 +56,13 @@ function start(d) {
   showSwitch('sturdy', unbreakable);
   showSwitch('ranking', ranking);
   showRanking();
+  showSwitch('more', expanded);
+  showButtons();
   if (!reducedMotion) {
     showSwitch('snow', snowing);
     showSwitch('wind', blowing);
   }
   startAutosave();
-  if (reducedMotion) byId('snow').hidden = byId('wind').hidden = true;
   requestAnimationFrame((t) => {
     last = t;
     frame(t);

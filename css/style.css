@@ -78,7 +78,20 @@ button:focus-visible {
 button[aria-pressed="false"] {
   opacity: 0.3;
 }
+/* all seven buttons fit side by side on a narrow phone */
+@media (max-width: 379px) {
+  main {
+    padding-inline: 8px;
+  }
+  button {
+    width: min(44px, calc((100vw - 30px) / 7));
+    min-width: 0;
+    padding: 0;
+    margin-left: 2px;
+  }
+}
 svg {
+  flex-shrink: 0;
   width: 21px;
   height: 21px;
   fill: none;
@@ -93,7 +106,7 @@ svg {
   padding: 10px 14px;
   border-radius: 12px;
   background: #191919b3;
-  font-size: 14px;
+  font-size: 12px;
 }
 #ranking-panel h2,
 #ranking-panel p {
@@ -104,11 +117,11 @@ svg {
 }
 #ranking-panel strong {
   color: #fff;
-  font-size: 18px;
+  font-size: 15px;
 }
 #ranking-panel svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   color: var(--ink);
 }
 #best {
