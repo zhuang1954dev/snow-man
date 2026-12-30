@@ -58,6 +58,7 @@ function drawPine(c, x, y, z, ink, snow, k, sd) {
   }
 }
 
+/* hills, trees and ground; the sky behind them is drawn on its own */
 function paintBackdrop() {
   backdrop = document.createElement('canvas');
   backdrop.width = viewWidth * pixelRatio;
@@ -65,11 +66,6 @@ function paintBackdrop() {
   const c = backdrop.getContext('2d');
   c.scale(pixelRatio, pixelRatio);
   paintedFrost = frost;
-  const q = c.createLinearGradient(0, 0, 0, groundY);
-  q.addColorStop(0, '#151617');
-  q.addColorStop(1, '#232527');
-  c.fillStyle = q;
-  c.fillRect(0, 0, viewWidth, viewHeight);
   const big = clamp(viewHeight * 0.2, 100, 190);
   const layer = (y, a, p, fill, snow, trees, ink, tsnow, seed) => {
     const top = (x) => y + hillOffset(x, a, p);
@@ -169,11 +165,9 @@ function paintBackdrop() {
 
 function render(t) {
   if (!backdrop || Math.abs(frost - paintedFrost) > 0.03) paintBackdrop();
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  drawSky(t);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (cameraY) {
-    ctx.fillStyle = '#151617';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
   ctx.drawImage(backdrop, 0, Math.round(cameraY * pixelRatio));
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   drawSurprise();
