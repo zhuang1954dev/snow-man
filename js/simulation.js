@@ -18,10 +18,11 @@ function update(dt, t) {
 }
 
 function updateFlakes(dt, t) {
-  const push = gustForce() * 190;
   for (const f of flakes) {
-    f.y += f.v * dt;
-    f.x += (Math.sin(t * 0.7 + f.p) * 7 + wind * 9 + push * (0.6 + f.r * 0.4)) * dt;
+    const push = gustAt(f.x, f.y),
+      ease = 0.6 + f.r * 0.4;
+    f.y += (f.v + push.y * ease) * dt;
+    f.x += (Math.sin(t * 0.7 + f.p) * 7 + wind * 9 + push.x * ease) * dt;
     f.p += dt * 0.2;
     const y = f.y - cameraY,
       hit = isOverGround(f.x) && y > groundAt(f.x) - heightAt(f.x) && y < groundAt(f.x) + 14;
