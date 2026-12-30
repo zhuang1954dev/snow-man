@@ -106,7 +106,7 @@ svg {
   padding: 10px 14px;
   border-radius: 12px;
   background: #191919b3;
-  font-size: 14px;
+  font-size: 12px;
 }
 #ranking-panel h2,
 #ranking-panel p {
@@ -117,11 +117,11 @@ svg {
 }
 #ranking-panel strong {
   color: #fff;
-  font-size: 18px;
+  font-size: 15px;
 }
 #ranking-panel svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   color: var(--ink);
 }
 #best {
