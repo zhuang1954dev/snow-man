@@ -1,6 +1,6 @@
-/* 天空：最高的雪人每多 10 顆就升高一層，依序是夜空、雲層、星空與月亮、銀河、太空 */
-const BALLS_PER_SKY = 10,
-  SKY_SECONDS = 6; /* how long it takes to pass from one sky to the next */
+/* 天空：背景綁定視角的高度，每升高 10 顆雪球換一層，依序是夜空、雲層、星空與月亮、銀河、太空 */
+/* ten full-size balls, pressed together as they are in a snowman */
+const SKY_HEIGHT = 10 * MAX_RADIUS * 2 * 0.83;
 
 const SKIES = [
   { top: [21, 22, 23], low: [35, 37, 39] },
@@ -10,24 +10,11 @@ const SKIES = [
   { top: [5, 6, 12], low: [21, 20, 42] },
 ];
 
-/* which sky is showing; a fraction means it is on its way between two */
+/* which sky is showing, set only by how far up the view is; a fraction lies between two skies */
 let skyLevel = 0,
   skyArt = null;
 
-const skyFor = () => {
-  const most = balls.reduce((n, b) => (b.below ? n : Math.max(n, stackFrom(b).length)), 0);
-  return Math.min(SKIES.length - 1, Math.floor(most / BALLS_PER_SKY));
-};
-
-function updateSky(dt) {
-  const step = dt / SKY_SECONDS;
-  skyLevel += clamp(skyFor() - skyLevel, -step, step);
-}
-
-/* opening a scene shows its sky right away */
-const showSky = () => {
-  skyLevel = skyFor();
-};
+const skyAt = (up) => clamp(up / SKY_HEIGHT, 0, SKIES.length - 1);
 
 /* the same places every time, so the sky does not change when the window does */
 const scatter = (i, seed) => Math.abs(Math.sin(seed + i * 12.9898) * 43758.5453) % 1;
@@ -52,11 +39,12 @@ const CLOUDS = Array.from({ length: 11 }, (_, i) => ({
 }));
 
 function drawSky(t) {
+  skyLevel = skyAt(cameraY);
   const at = Math.min(SKIES.length - 2, Math.floor(skyLevel)),
     k = smoothstep(skyLevel - at),
     mix = (side) =>
       `rgb(${SKIES[at][side].map((v, i) => lerp(v, SKIES[at + 1][side][i], k)).join(' ')})`,
-    g = ctx.createLinearGradient(0, cameraY, 0, groundY + cameraY);
+    g = ctx.createLinearGradient(0, 0, 0, groundY);
   g.addColorStop(0, mix('top'));
   g.addColorStop(1, mix('low'));
   ctx.fillStyle = g;

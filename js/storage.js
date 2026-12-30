@@ -119,7 +119,6 @@ function switchScene() {
   const d = loadScene();
   if (isValidScene(d)) restoreScene(d);
   else createInitialScene();
-  showSky();
   showRanking();
   showButtons();
   announce(endless ? '無限堆疊。' : '原本堆疊，最多疊三顆。');
