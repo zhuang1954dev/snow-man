@@ -52,7 +52,6 @@ function start(d) {
     restoreSwitches(d);
     restoreScene(d);
   } else createInitialScene();
-  showSky();
   showSwitch('endless', endless);
   showSwitch('sturdy', unbreakable);
   showSwitch('ranking', ranking);
