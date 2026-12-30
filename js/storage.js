@@ -9,6 +9,7 @@ const captureScene = () => ({
   frost,
   unbreakable,
   ranking,
+  expanded,
   /* reduced motion forces the snow and the wind off, which is not the player's choice */
   snowing: reducedMotion ? undefined : snowing,
   blowing: reducedMotion ? undefined : blowing,
@@ -32,6 +33,7 @@ const isValidScene = (d) => d?.v === SAVE_VERSION && Array.isArray(d.balls) && d
 function restoreSwitches(d) {
   unbreakable = !!d.unbreakable;
   ranking = !!d.ranking;
+  expanded = !!d.expanded;
   if (!reducedMotion) {
     snowing = d.snowing ?? true;
     blowing = d.blowing ?? true;
@@ -118,6 +120,7 @@ function switchScene() {
   if (isValidScene(d)) restoreScene(d);
   else createInitialScene();
   showRanking();
+  showButtons();
   announce(endless ? '無限堆疊。' : '原本堆疊，最多疊三顆。');
 }
 

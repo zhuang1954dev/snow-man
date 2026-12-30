@@ -47,8 +47,7 @@ function showBest() {
   byId('best-date').textContent = new Date(best.at).toLocaleDateString('zh-TW');
 }
 
-/* the original scene has no records, so neither the button nor the panel shows there */
+/* the original scene has no records, so the panel does not show there */
 const showRanking = () => {
-  byId('ranking').hidden = !endless;
   byId('ranking-panel').hidden = !endless || !ranking;
 };
