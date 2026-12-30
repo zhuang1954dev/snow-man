@@ -8,7 +8,7 @@
       name="claude:search"
       content="A quiet snow toy set on a winter night: layered hills and pines, and snow that slowly builds up across the whole ground until it reaches a set depth. The player drags through the snow to roll lumpy snowballs, throw them, and stack them into snowmen with carrot noses, twig arms and terracotta scarves. Hitting a finished snowman, or tapping it with the hammer, collapses it into a drift. Flat paper-cut look, Traditional Chinese text. Also: snowman builder, let it snow, holiday game, 堆雪人."
     />
-    <link rel="stylesheet" href="css/style.css?v=17" />
+    <link rel="stylesheet" href="css/style.css?v=18" />
   </head>
   <body>
     <main>
@@ -37,24 +37,44 @@
             />
           </svg>
         </button>
+        <button id="ranking" aria-pressed="false" aria-label="排行榜" title="排行榜">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4v1.8a3.4 3.4 0 0 0 3.6 3.4M16.5 5.5H20v1.8a3.4 3.4 0 0 1-3.6 3.4M12 14v3.5M8 20.5c0-1.9 1.6-3 4-3s4 1.1 4 3z"
+            />
+          </svg>
+        </button>
       </header>
+      <section id="ranking-panel" aria-labelledby="ranking-title" hidden>
+        <h2 id="ranking-title">無限堆疊排行榜</h2>
+        <p id="best-none">還沒有紀錄</p>
+        <p id="best" hidden>
+          <span>第 1 名</span>
+          <strong id="best-count"></strong>
+          <svg id="best-shield" viewBox="0 0 24 24" role="img" aria-label="開著不破壞疊的" hidden>
+            <path d="M12 2.8 4.5 5.6v5.6c0 4.7 3.1 8.2 7.5 10 4.4-1.8 7.5-5.3 7.5-10V5.6zM8.6 11.8l2.4 2.4 4.4-4.6" />
+          </svg>
+          <span id="best-date"></span>
+        </p>
+      </section>
       <p id="msg" class="sr" aria-live="polite">按住積雪拖著滾出雪球，再疊成雪人。</p>
     </main>
     <canvas id="c" aria-hidden="true"></canvas>
-    <script src="js/config.js?v=17"></script>
-    <script src="js/state.js?v=17"></script>
-    <script src="js/snow.js?v=17"></script>
-    <script src="js/snowballs.js?v=17"></script>
-    <script src="js/collapse.js?v=17"></script>
-    <script src="js/balance.js?v=17"></script>
-    <script src="js/camera.js?v=17"></script>
-    <script src="js/simulation.js?v=17"></script>
-    <script src="js/surprises.js?v=17"></script>
-    <script src="js/draw-snowman.js?v=17"></script>
-    <script src="js/draw-effects.js?v=17"></script>
-    <script src="js/draw-scene.js?v=17"></script>
-    <script src="js/input.js?v=17"></script>
-    <script src="js/storage.js?v=17"></script>
-    <script src="js/main.js?v=17"></script>
+    <script src="js/config.js?v=18"></script>
+    <script src="js/state.js?v=18"></script>
+    <script src="js/snow.js?v=18"></script>
+    <script src="js/snowballs.js?v=18"></script>
+    <script src="js/collapse.js?v=18"></script>
+    <script src="js/balance.js?v=18"></script>
+    <script src="js/camera.js?v=18"></script>
+    <script src="js/simulation.js?v=18"></script>
+    <script src="js/surprises.js?v=18"></script>
+    <script src="js/scores.js?v=18"></script>
+    <script src="js/draw-snowman.js?v=18"></script>
+    <script src="js/draw-effects.js?v=18"></script>
+    <script src="js/draw-scene.js?v=18"></script>
+    <script src="js/input.js?v=18"></script>
+    <script src="js/storage.js?v=18"></script>
+    <script src="js/main.js?v=18"></script>
   </body>
 </html>

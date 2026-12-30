@@ -159,3 +159,9 @@ bindSwitch('snow', () => {
       }
   return snowing;
 });
+
+bindSwitch('ranking', () => {
+  ranking = !ranking;
+  showRanking();
+  return ranking;
+});

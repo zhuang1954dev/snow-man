@@ -24,6 +24,7 @@ let snowing = !reducedMotion,
   endless = true, /* endless stacking, or the original three-ball scene */
   unbreakable = false,
   hammering = false,
+  ranking = false, /* whether the record panel is open */
   look = {
     x: 0,
     y: 0,

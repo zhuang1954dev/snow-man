@@ -47,12 +47,15 @@ function start(d) {
     endless = loadMode();
     d = loadScene();
   }
+  loadBest();
   if (isValidScene(d)) {
     restoreSwitches(d);
     restoreScene(d);
   } else createInitialScene();
   showSwitch('endless', endless);
   showSwitch('sturdy', unbreakable);
+  showSwitch('ranking', ranking);
+  showRanking();
   if (!reducedMotion) showSwitch('snow', snowing);
   startAutosave();
   if (reducedMotion) byId('snow').hidden = true;
