@@ -38,4 +38,5 @@ let snowing = !reducedMotion,
 /* night backdrop, redrawn only when its snow has visibly grown */
 let backdrop = null,
   frost = 0,
+  paintedSpooky = false,
   paintedFrost = -1;

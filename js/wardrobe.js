@@ -25,8 +25,8 @@ function withMannequin(act) {
 const THUMB_VIEWS = {
   hat: [-85, 58],
   scarf: [-58, 48],
-  extra: [-52, 56],
-  snow: [-50, 108],
+  extra: [-52, 74],
+  theme: [-56, 118],
 };
 
 /* the snowman wearing just this one look */
@@ -36,11 +36,12 @@ function drawThumb(look, thumb) {
     main = ctx,
     outfit = worn,
     { motion, fx, fy } = model;
+  /* a theme shows with everything it brings */
   ctx = thumb.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size, size);
   ctx.setTransform(size / span, 0, 0, size / span, size / 2, size / 2 - (middle * size) / span);
-  worn = [look.id];
+  worn = [look.id, ...(look.gear ?? [])];
   model.fx = 0.5;
   model.fy = 0;
   model.motion = null;
@@ -50,11 +51,22 @@ function drawThumb(look, thumb) {
   ctx = main;
 }
 
+/* the Halloween scene from the ground, set so that the snowman stands on its hills */
+function drawSpookyRoom(t, floor) {
+  const up = cameraY,
+    down = floor - groundY;
+  cameraY = 0;
+  drawBackground(t, down);
+  cameraY = up;
+  ctx.fillStyle = HILLS.halloween.ground[2];
+  if (down < 0) ctx.fillRect(0, viewHeight + down - 1, viewWidth, 1 - down);
+}
+
 function drawWardrobe(dt, t) {
   const box = byId('stage').getBoundingClientRect(),
     x = box.left + box.width / 2,
     floor = box.bottom - box.height * 0.1,
-    scale = Math.min((box.height * 0.84) / 114, box.width / 84);
+    scale = Math.min((box.height * 0.86) / 124, box.width / 84);
   for (const b of mannequin) b.st += dt;
   const k = Math.min(1, dt * 7);
   model.fx += (clamp((look.x - x) / 160, -1, 1) - model.fx) * k;
@@ -63,13 +75,23 @@ function drawWardrobe(dt, t) {
 
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#17191b';
-  ctx.fillRect(0, 0, viewWidth, viewHeight);
-  const glow = ctx.createRadialGradient(x, floor - 60 * scale, 0, x, floor - 60 * scale, 110 * scale);
-  glow.addColorStop(0, '#4a5258');
-  glow.addColorStop(1, '#4a525800');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, viewWidth, viewHeight);
+  if (spooky()) drawSpookyRoom(t, floor);
+  else {
+    ctx.fillStyle = '#17191b';
+    ctx.fillRect(0, 0, viewWidth, viewHeight);
+    const glow = ctx.createRadialGradient(
+      x,
+      floor - 60 * scale,
+      0,
+      x,
+      floor - 60 * scale,
+      110 * scale,
+    );
+    glow.addColorStop(0, '#4a5258');
+    glow.addColorStop(1, '#4a525800');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, viewWidth, viewHeight);
+  }
   ctx.fillStyle = SNOW_COLOR;
   ctx.beginPath();
   ctx.ellipse(x, floor + 3 * scale, 40 * scale, 6 * scale, 0, 0, TAU);
@@ -101,7 +123,7 @@ function showItems() {
   for (const tab of byId('look-tabs').children)
     tab.setAttribute('aria-selected', tab.dataset.kind === lookKind);
   byId('look-items').replaceChildren(
-    ...LOOKS.filter((l) => l.kind === lookKind).map((look) => {
+    ...ALL_LOOKS.filter((l) => l.kind === lookKind).map((look) => {
       const b = document.createElement('button');
       if (!open.includes(look)) {
         b.disabled = true;

@@ -66,13 +66,19 @@ function paintBackdrop() {
   const c = backdrop.getContext('2d');
   c.scale(pixelRatio, pixelRatio);
   paintedFrost = frost;
+  paintedSpooky = spooky();
+  glows = [];
+  const hills = HILLS[paintedSpooky ? 'halloween' : 'winter'];
   const big = clamp(viewHeight * 0.2, 100, 190);
-  const layer = (y, a, p, fill, snow, trees, ink, tsnow, seed) => {
+  const layer = (y, a, p, trees, [fill, snow, ink, tsnow], seed, decorate) => {
     const top = (x) => y + hillOffset(x, a, p);
     for (const [u, z] of trees) {
       const x = u * viewWidth;
-      drawPine(c, x, top(x) + z * 0.03, z * big, ink, tsnow, frost, seed + u * 40);
+      if (paintedSpooky)
+        drawDeadTree(c, x, top(x) + z * 0.05 * big, z * big, ink[0], seed + u * 40);
+      else drawPine(c, x, top(x) + z * 0.03, z * big, ink, tsnow, frost, seed + u * 40);
     }
+    if (paintedSpooky) decorate(c, top, big);
     c.fillStyle = fill;
     c.beginPath();
     c.moveTo(0, viewHeight);
@@ -102,39 +108,35 @@ function paintBackdrop() {
     groundY - big * 0.52,
     13,
     1,
-    '#242628',
-    '#4b4e51',
-    row(34, 0.2, 0.36, 3),
-    ['#2a2c2f', '#222426'],
-    '#45484b',
+    row(paintedSpooky ? 62 : 34, 0.2, 0.36, 3),
+    hills.far,
     1,
+    decorateFarHill,
   );
   layer(
     groundY - big * 0.2,
     9,
     4,
-    '#2a2c2e',
-    '#66696b',
     row(84, 0.5, 0.78, 8, (u) => u > 0.3 && u < 0.66),
-    ['#313537', '#25282a'],
-    '#74777a',
+    hills.near,
     2,
+    decorateNearHill,
   );
   /* the bare ground under the snow */
-  c.fillStyle = '#35322e';
+  c.fillStyle = hills.ground[0];
   c.beginPath();
   c.moveTo(0, viewHeight);
   for (let x = 0; x <= viewWidth + 4; x += 4) c.lineTo(x, groundAt(x));
   c.lineTo(viewWidth + 4, viewHeight);
   c.fill();
-  c.fillStyle = '#2e2b28';
+  c.fillStyle = hills.ground[1];
   c.beginPath();
   c.moveTo(0, viewHeight);
   for (let x = 0; x <= viewWidth + 6; x += 6)
     c.lineTo(x, groundY + (viewHeight - groundY) * 0.4 + hillOffset(x, 7, 2));
   c.lineTo(viewWidth + 6, viewHeight);
   c.fill();
-  c.fillStyle = '#272523';
+  c.fillStyle = hills.ground[2];
   c.beginPath();
   c.moveTo(0, viewHeight);
   for (let x = 0; x <= viewWidth + 6; x += 6)
@@ -163,13 +165,25 @@ function paintBackdrop() {
   c.fillRect(0, groundY - 10, viewWidth, viewHeight - groundY + 10);
 }
 
-function render(t) {
-  if (!backdrop || Math.abs(frost - paintedFrost) > 0.03) paintBackdrop();
+/* sky, hills and ground, with the hills moved down by this much */
+function drawBackground(t, down) {
+  if (!backdrop || Math.abs(frost - paintedFrost) > 0.03 || spooky() !== paintedSpooky)
+    paintBackdrop();
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   drawSky(t);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(backdrop, 0, Math.round(cameraY * pixelRatio));
+  ctx.drawImage(backdrop, 0, Math.round(down * pixelRatio));
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  if (!paintedSpooky) return;
+  ctx.save();
+  ctx.translate(0, down);
+  drawGlows(t);
+  ctx.restore();
+  drawSpooks(t);
+}
+
+function render(t) {
+  drawBackground(t, cameraY);
   drawSurprise();
   drawWindLines();
   ctx.fillStyle = '#b9b9b7';
