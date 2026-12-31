@@ -31,7 +31,7 @@ const THUMB_VIEWS = {
 };
 
 /* how far into a motion its thumbnail is */
-const THUMB_POSES = { wave: 0.36, nod: 0.25, wink: 0.5, doze: 0.32 };
+const THUMB_POSES = { wave: 0.36, nod: 0.25, wink: 0.5, doze: 0.32, dizzy: 0.44 };
 
 /* the snowman wearing just this one look */
 function drawThumb(look, thumb) {

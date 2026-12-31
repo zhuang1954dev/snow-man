@@ -171,9 +171,13 @@ function drawScarf(r, t) {
   markScarf(look, r);
 }
 
-function drawPlainFace(r, f, e, k, shut) {
+function drawPlainFace(r, f, e, k, shut, dizzy) {
   ctx.fillStyle = '#333';
   for (const s of [-1, 1]) {
+    if (dizzy?.ease > 0.4) {
+      drawSpiralEye(s * r * 0.31, -r * 0.13, r * 0.2 * k, dizzy.t * TAU * 4);
+      continue;
+    }
     ctx.beginPath();
     ctx.ellipse(
       s * r * 0.31,
@@ -204,6 +208,9 @@ function drawSnowman(b, t) {
     greet = motionOf(top, 'wave'),
     nod = motionOf(top, 'nod'),
     doze = motionOf(top, 'doze'),
+    dizzy = motionOf(top, 'dizzy'),
+    /* a dizzy head reels from side to side */
+    reel = dizzy ? dizzy.ease * Math.sin(dizzy.t * TAU * 3) * r * 0.12 : 0,
     dip = nod ? nod.ease * Math.sin(nod.t * TAU) ** 2 : doze ? dozeDip(doze.t) : 0;
   if (n > 1) {
     drawArm(body, -1, k, t, turn, greet);
@@ -211,7 +218,15 @@ function drawSnowman(b, t) {
   }
   c.forEach((a, i) => {
     ctx.save();
-    if (a === top) ctx.translate(0, dip * r * 0.14);
+    if (a === top) {
+      ctx.translate(reel, dip * r * 0.14);
+      if (dizzy) {
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        drawDizzyStars(r, dizzy, false);
+        ctx.restore();
+      }
+    }
     drawBall(a, i < n - 1, theme);
     ctx.restore();
   });
@@ -239,24 +254,25 @@ function drawSnowman(b, t) {
     blink = (t * 0.8 + top.s[0]) % 4.2 < 0.1,
     wink = motionOf(top, 'wink')?.side;
   ctx.save();
-  ctx.translate(top.x, top.y + dip * r * 0.14);
+  ctx.translate(top.x + reel, top.y + dip * r * 0.14);
   ctx.rotate(turn);
   ctx.save();
   ctx.translate(f * r * 0.17, -r * 0.12 + e * r * 0.12 + dip * r * 0.2);
-  const shut = (s) => blink || wink === s || doze?.ease > 0.4;
+  const shut = (s) => blink || wink === s || doze?.ease > 0.4 || dizzy?.ease > 0.4;
   if (theme) {
     ctx.scale(k, k);
     theme.face(r, shut);
-  } else drawPlainFace(r, f, e, k, shut);
+  } else drawPlainFace(r, f, e, k, shut, dizzy);
   ctx.restore();
   ctx.translate(f * r * 0.05, dip * r * 0.08);
   ctx.scale(k, k);
   wornLook('hat')?.draw(r);
   ctx.restore();
-  if (doze) {
+  if (doze || dizzy) {
     ctx.save();
-    ctx.translate(top.x, top.y);
-    drawSnores(r, doze);
+    ctx.translate(top.x + reel, top.y);
+    if (doze) drawSnores(r, doze);
+    else drawDizzyStars(r, dizzy, true);
     ctx.restore();
   }
 }

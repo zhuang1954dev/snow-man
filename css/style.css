@@ -9,6 +9,8 @@
   min-width: 0;
   /* not inherited, so every element has to refuse double-tap zoom itself */
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 html,
 body {
@@ -24,8 +26,6 @@ body {
     "Noto Sans TC",
     sans-serif;
   overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
@@ -64,6 +64,10 @@ button {
   transition:
     background 0.15s,
     opacity 0.2s;
+}
+/* touches go to what is behind, which always hears them */
+button:disabled {
+  pointer-events: none;
 }
 button[hidden] {
   display: none;

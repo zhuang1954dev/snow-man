@@ -17,6 +17,7 @@ const createBall = (x, y, r) => ({
   guarded: false, /* part of a snowman that the shield has kept from falling */
   tilt: null, /* set on the lowest ball of a piece that is tipping over */
   from: null, /* the stack this ball is falling off */
+  toss: null, /* a whole snowman in the air: its balls, how high it got, how long it has landed */
   fly: false,
   sq: 0,
   st: 9,
