@@ -104,7 +104,8 @@ const releaseBall = (e) => {
   b.vx = clamp(b.vx, -900, 900);
   b.vy = clamp(b.vy, -900, 900);
   b.fly = true;
-  if (whole && ballAbove(b)) b.toss = { n: stackFrom(b).length, up: 0, rest: 0 };
+  /* only a real throw upwards counts, not letting go of it up in the air */
+  if (whole && ballAbove(b) && b.vy < -260) b.toss = { n: stackFrom(b).length, up: 0, rest: 0 };
   if (Math.hypot(b.vx, b.vy) < 260) tryStack(b);
 };
 
