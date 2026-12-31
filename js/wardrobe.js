@@ -27,7 +27,11 @@ const THUMB_VIEWS = {
   scarf: [-58, 48],
   extra: [-52, 74],
   theme: [-56, 118],
+  motion: [-76, 74],
 };
+
+/* how far into a motion its thumbnail is */
+const THUMB_POSES = { wave: 0.36, nod: 0.25, wink: 0.5, doze: 0.32 };
 
 /* the snowman wearing just this one look */
 function drawThumb(look, thumb) {
@@ -44,7 +48,7 @@ function drawThumb(look, thumb) {
   worn = [look.id, ...(look.gear ?? [])];
   model.fx = 0.5;
   model.fy = 0;
-  model.motion = null;
+  model.motion = look.kind === 'motion' ? { look, t: THUMB_POSES[look.id], side: 1 } : null;
   withMannequin(() => drawSnowman(mannequin[0], 1));
   Object.assign(model, { motion, fx, fy });
   worn = outfit;
@@ -71,7 +75,8 @@ function drawWardrobe(dt, t) {
   const k = Math.min(1, dt * 7);
   model.fx += (clamp((look.x - x) / 160, -1, 1) - model.fx) * k;
   model.fy += (clamp((look.y - floor - model.y * scale) / 260, -1, 1) - model.fy) * k;
-  withMannequin(() => updateMotions(dt));
+  /* among the motions it only makes the one being previewed */
+  if (lookKind !== 'motion' || model.motion) withMannequin(() => updateMotions(dt));
 
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   ctx.globalAlpha = 1;
@@ -103,6 +108,11 @@ function drawWardrobe(dt, t) {
   ctx.restore();
 }
 
+/* motions cannot be chosen; tapping one only shows it once */
+function previewMotion(look) {
+  model.motion = { look, t: 0, side: 1 };
+}
+
 /* the snowman hops into what it just got */
 function tryOn(look) {
   toggleLook(look);
@@ -114,6 +124,7 @@ function tryOn(look) {
 }
 
 function showWorn() {
+  if (lookKind === 'motion') return;
   for (const b of byId('look-items').children)
     b.setAttribute('aria-pressed', worn.includes(b.dataset.look));
 }
@@ -138,7 +149,12 @@ function showItems() {
       b.dataset.look = look.id;
       name.textContent = look.name;
       b.append(thumb, name);
-      b.onclick = () => tryOn(look);
+      if (look.kind === 'motion') {
+        b.setAttribute('aria-label', `預覽${look.name}`);
+        /* with reduced motion the still picture is all there is */
+        b.disabled = reducedMotion;
+      }
+      b.onclick = () => (look.kind === 'motion' ? previewMotion(look) : tryOn(look));
       drawThumb(look, thumb);
       return b;
     }),

@@ -1,7 +1,7 @@
 /* 成就：無限堆疊疊到 10 顆，之後每多 5 顆，解鎖一款雪人外觀 */
 const LOOKS_KEY = 'snow-man-looks';
 
-/* in the order they unlock; one of each kind can be worn; motions are not chosen, snowmen
+/* in the order they unlock; one of each kind can be worn; motions can only be previewed, snowmen
    just make them; a theme brings its own hat, scarf and extra along, which are listed in GEAR */
 const LOOKS = [
   { id: 'beanie', kind: 'hat', name: '毛線帽', draw: drawBeanie },
@@ -60,6 +60,10 @@ const LOOKS = [
   { id: 'wink', kind: 'motion', name: '眨單眼', seconds: 0.7 },
 ];
 
+/* unlocked at a height of their own, next to what LOOKS brings there, so its order stays as it is;
+   dozing comes with the first fireworks */
+const EXTRA_LOOKS = [{ id: 'doze', kind: 'motion', name: '打瞌睡', seconds: 7, at: 20 }];
+
 /* unlocked together with the theme they belong to, and free to mix with anything else */
 const GEAR = [
   { id: 'witch', kind: 'hat', name: '巫婆帽', draw: drawWitchHat },
@@ -95,9 +99,9 @@ const GEAR = [
   { id: 'bone', kind: 'extra', name: '骨頭領結', on: 'neck', draw: drawBoneTie },
 ];
 
-const ALL_LOOKS = [...LOOKS, ...GEAR];
+const ALL_LOOKS = [...EXTRA_LOOKS, ...LOOKS, ...GEAR];
 
-const LOOK_KINDS = { theme: '主題', hat: '帽子', scarf: '圍巾', extra: '配件' };
+const LOOK_KINDS = { theme: '主題', hat: '帽子', scarf: '圍巾', extra: '配件', motion: '動作' };
 
 /* ids of what the player has put on, shared by every snowman in both scenes */
 let worn = [],
@@ -107,7 +111,11 @@ let worn = [],
 const looksUnlockedAt = (n) => clamp(Math.floor((n - 5) / 5), 0, LOOKS.length),
   unlockedLooks = () => {
     const open = LOOKS.slice(0, looksUnlockedAt(reached));
-    return [...open, ...GEAR.filter((g) => open.some((l) => l.gear?.includes(g.id)))];
+    return [
+      ...open,
+      ...EXTRA_LOOKS.filter((l) => reached >= l.at),
+      ...GEAR.filter((g) => open.some((l) => l.gear?.includes(g.id))),
+    ];
   },
   wornLook = (kind) => ALL_LOOKS.find((l) => l.kind === kind && worn.includes(l.id));
 
@@ -116,10 +124,10 @@ const saveLooks = () => writeSave(LOOKS_KEY, JSON.stringify({ worn, reached }));
 /* unlocks what this height brings and tells so; a snowman the shield has helped does not count */
 function unlockLooks(c) {
   if (!endless || unbreakable || c.length <= reached || c.some((b) => b.guarded)) return '';
-  const before = reached;
+  const before = unlockedLooks();
   reached = c.length;
   saveLooks();
-  const fresh = LOOKS.slice(looksUnlockedAt(before), looksUnlockedAt(reached));
+  const fresh = unlockedLooks().filter((l) => !before.includes(l) && !GEAR.includes(l));
   if (!fresh.length) return '';
   const text = `解鎖：${fresh.map((l) => (l.gear ? `${l.name}主題與整套配件` : l.name)).join('、')}`,
     toast = byId('toast');
@@ -138,7 +146,7 @@ function loadLooks() {
     if (best && !best.guarded) reached = Math.max(reached, best.n);
     if (Array.isArray(d?.worn))
       worn = unlockedLooks().flatMap((l) =>
-        l.kind in LOOK_KINDS && d.worn.includes(l.id) ? l.id : [],
+        l.kind !== 'motion' && d.worn.includes(l.id) ? l.id : [],
       );
   } catch {}
 }
@@ -182,6 +190,34 @@ const motionOf = (b, id) =>
   b.motion?.look.id === id
     ? { ...b.motion, ease: smoothstep(b.motion.t * 5) * smoothstep((1 - b.motion.t) * 5) }
     : null;
+
+/* dozing off twice: the head sinks slowly and jerks back up */
+const dozeDip = (t) => {
+  const p = (t * 2) % 1;
+  return smoothstep(p / 0.7) * smoothstep((0.95 - p) / 0.08);
+};
+
+/* small z's drifting up beside a sleeping head with radius r */
+function drawSnores(r, doze) {
+  const alpha = ctx.globalAlpha;
+  ctx.strokeStyle = '#dfe8f2';
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (let i = 0; i < 3; i++) {
+    const q = (doze.t * 3 + i / 3) % 1,
+      s = r * (0.13 + 0.15 * q),
+      x = r * (1.05 + 0.6 * q),
+      y = -r * (0.45 + 1.3 * q);
+    ctx.globalAlpha = alpha * doze.ease * Math.sin(q * Math.PI);
+    ctx.lineWidth = Math.max(1, r * 0.09);
+    ctx.beginPath();
+    ctx.moveTo(x - s, y - s);
+    ctx.lineTo(x + s, y - s);
+    ctx.lineTo(x - s, y + s);
+    ctx.lineTo(x + s, y + s);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = alpha;
+}
 
 const fillDot = (x, y, r, color) => {
   ctx.fillStyle = color;
