@@ -177,7 +177,7 @@ svg {
   gap: 6px;
 }
 #look-tabs {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   margin-bottom: 10px;
 }
 #look-tabs button {

@@ -203,7 +203,8 @@ function drawSnowman(b, t) {
     extra = wornLook('extra'),
     greet = motionOf(top, 'wave'),
     nod = motionOf(top, 'nod'),
-    dip = nod ? nod.ease * Math.sin(nod.t * TAU) ** 2 : 0;
+    doze = motionOf(top, 'doze'),
+    dip = nod ? nod.ease * Math.sin(nod.t * TAU) ** 2 : doze ? dozeDip(doze.t) : 0;
   if (n > 1) {
     drawArm(body, -1, k, t, turn, greet);
     drawArm(body, 1, k, t, turn, greet);
@@ -242,7 +243,7 @@ function drawSnowman(b, t) {
   ctx.rotate(turn);
   ctx.save();
   ctx.translate(f * r * 0.17, -r * 0.12 + e * r * 0.12 + dip * r * 0.2);
-  const shut = (s) => blink || wink === s;
+  const shut = (s) => blink || wink === s || doze?.ease > 0.4;
   if (theme) {
     ctx.scale(k, k);
     theme.face(r, shut);
@@ -252,4 +253,10 @@ function drawSnowman(b, t) {
   ctx.scale(k, k);
   wornLook('hat')?.draw(r);
   ctx.restore();
+  if (doze) {
+    ctx.save();
+    ctx.translate(top.x, top.y);
+    drawSnores(r, doze);
+    ctx.restore();
+  }
 }
