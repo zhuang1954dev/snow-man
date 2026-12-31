@@ -39,15 +39,21 @@ const LOOK_KINDS = { hat: '帽子', scarf: '圍巾', extra: '配件', snow: '雪
 
 /* ids of what the player has put on, shared by every snowman in both scenes */
 let worn = [],
+  reached = 0, /* the most balls ever stacked without the shield; only those unlock looks */
   toastTimer = 0;
 
 const looksUnlockedAt = (n) => clamp(Math.floor((n - 5) / 5), 0, LOOKS.length),
-  /* the record already remembers the most balls ever stacked */
-  unlockedLooks = () => LOOKS.slice(0, looksUnlockedAt(best?.n ?? 0)),
+  unlockedLooks = () => LOOKS.slice(0, looksUnlockedAt(reached)),
   wornLook = (kind) => LOOKS.find((l) => l.kind === kind && worn.includes(l.id));
 
-/* tells what a new record brought, compared with the most balls before it */
-function unlockLooks(before) {
+const saveLooks = () => writeSave(LOOKS_KEY, JSON.stringify({ worn, reached }));
+
+/* unlocks what this height brings and tells so; a snowman the shield has helped does not count */
+function unlockLooks(c) {
+  if (!endless || unbreakable || c.length <= reached || c.some((b) => b.guarded)) return '';
+  const before = reached;
+  reached = c.length;
+  saveLooks();
   const fresh = unlockedLooks().slice(looksUnlockedAt(before));
   if (!fresh.length) return '';
   const text = `解鎖外觀：${fresh.map((l) => l.name).join('、')}`,
@@ -62,8 +68,12 @@ function unlockLooks(before) {
 
 function loadLooks() {
   try {
-    const ids = JSON.parse(readSave(LOOKS_KEY));
-    if (Array.isArray(ids)) worn = unlockedLooks().flatMap((l) => (ids.includes(l.id) ? l.id : []));
+    const d = JSON.parse(readSave(LOOKS_KEY));
+    if (d?.reached > 0) reached = d.reached;
+    /* a record from before there were looks counts too, unless the shield was on */
+    if (best && !best.guarded) reached = Math.max(reached, best.n);
+    if (Array.isArray(d?.worn))
+      worn = unlockedLooks().flatMap((l) => (d.worn.includes(l.id) ? l.id : []));
   } catch {}
 }
 
@@ -75,7 +85,7 @@ function toggleLook(look) {
       worn = worn.filter((id) => LOOKS.find((l) => l.id === id).kind !== look.kind);
     worn.push(look.id);
   }
-  writeSave(LOOKS_KEY, JSON.stringify(worn));
+  saveLooks();
   showLooks();
 }
 
