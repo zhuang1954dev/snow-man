@@ -60,9 +60,9 @@ const LOOKS = [
   { id: 'wink', kind: 'motion', name: '眨單眼', seconds: 0.7 },
 ];
 
-/* unlocked at a height of their own, next to what LOOKS brings there, so its order stays as it is;
-   dozing comes with the first fireworks */
-const EXTRA_LOOKS = [{ id: 'doze', kind: 'motion', name: '打瞌睡', seconds: 7, at: 20 }];
+/* not unlocked by height but by leaving the endless scene alone for a while */
+const DOZE = { id: 'doze', kind: 'motion', name: '打瞌睡', seconds: 7 },
+  DOZE_AFTER = 60;
 
 /* unlocked together with the theme they belong to, and free to mix with anything else */
 const GEAR = [
@@ -99,13 +99,15 @@ const GEAR = [
   { id: 'bone', kind: 'extra', name: '骨頭領結', on: 'neck', draw: drawBoneTie },
 ];
 
-const ALL_LOOKS = [...EXTRA_LOOKS, ...LOOKS, ...GEAR];
+const ALL_LOOKS = [DOZE, ...LOOKS, ...GEAR];
 
 const LOOK_KINDS = { theme: '主題', hat: '帽子', scarf: '圍巾', extra: '配件', motion: '動作' };
 
 /* ids of what the player has put on, shared by every snowman in both scenes */
 let worn = [],
   reached = 0 /* the most balls ever stacked without the shield; only those unlock looks */,
+  dozed = false /* whether the snowmen have dozed off once, which unlocks it */,
+  idle = 0 /* seconds since the player last did anything */,
   toastTimer = 0;
 
 const looksUnlockedAt = (n) => clamp(Math.floor((n - 5) / 5), 0, LOOKS.length),
@@ -113,22 +115,25 @@ const looksUnlockedAt = (n) => clamp(Math.floor((n - 5) / 5), 0, LOOKS.length),
     const open = LOOKS.slice(0, looksUnlockedAt(reached));
     return [
       ...open,
-      ...EXTRA_LOOKS.filter((l) => reached >= l.at),
+      ...(dozed ? [DOZE] : []),
       ...GEAR.filter((g) => open.some((l) => l.gear?.includes(g.id))),
     ];
   },
   wornLook = (kind) => ALL_LOOKS.find((l) => l.kind === kind && worn.includes(l.id));
 
-const saveLooks = () => writeSave(LOOKS_KEY, JSON.stringify({ worn, reached }));
+const saveLooks = () => writeSave(LOOKS_KEY, JSON.stringify({ worn, reached, dozed }));
 
 /* unlocks what this height brings and tells so; a snowman the shield has helped does not count */
 function unlockLooks(c) {
   if (!endless || unbreakable || c.length <= reached || c.some((b) => b.guarded)) return '';
-  const before = unlockedLooks();
+  const before = reached;
   reached = c.length;
   saveLooks();
-  const fresh = unlockedLooks().filter((l) => !before.includes(l) && !GEAR.includes(l));
-  if (!fresh.length) return '';
+  const fresh = LOOKS.slice(looksUnlockedAt(before), looksUnlockedAt(reached));
+  return fresh.length ? showUnlocked(fresh) : '';
+}
+
+function showUnlocked(fresh) {
   const text = `解鎖：${fresh.map((l) => (l.gear ? `${l.name}主題與整套配件` : l.name)).join('、')}`,
     toast = byId('toast');
   toast.textContent = text;
@@ -142,6 +147,7 @@ function loadLooks() {
   try {
     const d = JSON.parse(readSave(LOOKS_KEY));
     if (d?.reached > 0) reached = d.reached;
+    dozed = !!d?.dozed;
     /* a record from before there were looks counts too, unless the shield was on */
     if (best && !best.guarded) reached = Math.max(reached, best.n);
     if (Array.isArray(d?.worn))
@@ -162,6 +168,23 @@ function toggleLook(look) {
   }
   saveLooks();
 }
+
+/* the first time the player does nothing for a minute the snowmen doze off, which unlocks dozing */
+function updateIdle(dt) {
+  if (dozed || !endless) return;
+  idle += dt;
+  if (idle < DOZE_AFTER) return;
+  const sleepy = balls.filter((b) => b.below && !ballAbove(b));
+  if (!sleepy.length) return;
+  dozed = true;
+  saveLooks();
+  if (!reducedMotion) for (const b of sleepy) b.motion = { look: DOZE, t: 0, side: 1 };
+  announce(showUnlocked([DOZE]));
+}
+
+/* caught on the way down, so that nothing can keep them from getting here */
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown'])
+  addEventListener(type, () => (idle = 0), { capture: true, passive: true });
 
 /* every so often a snowman makes one of the unlocked motions by itself; it never affects balance */
 function updateMotions(dt) {
