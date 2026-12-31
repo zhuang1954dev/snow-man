@@ -60,9 +60,14 @@ const LOOKS = [
   { id: 'wink', kind: 'motion', name: '眨單眼', seconds: 0.7 },
 ];
 
-/* not unlocked by height but by leaving the endless scene alone for a while */
+/* not unlocked by height but by what happens to a snowman: the player leaves it alone for a while,
+   or it is thrown up from the ground and lands in one piece */
 const DOZE = { id: 'doze', kind: 'motion', name: '打瞌睡', seconds: 7 },
-  DOZE_AFTER = 60;
+  DOZE_AFTER = 60,
+  DIZZY = { id: 'dizzy', kind: 'motion', name: '暈眩', seconds: 4.5 },
+  /* how high a throw has to go, as a part of the way from the ground to the top of the screen */
+  DIZZY_HEIGHT = 0.7,
+  FINDS = [DOZE, DIZZY];
 
 /* unlocked together with the theme they belong to, and free to mix with anything else */
 const GEAR = [
@@ -99,14 +104,14 @@ const GEAR = [
   { id: 'bone', kind: 'extra', name: '骨頭領結', on: 'neck', draw: drawBoneTie },
 ];
 
-const ALL_LOOKS = [DOZE, ...LOOKS, ...GEAR];
+const ALL_LOOKS = [...FINDS, ...LOOKS, ...GEAR];
 
 const LOOK_KINDS = { theme: '主題', hat: '帽子', scarf: '圍巾', extra: '配件', motion: '動作' };
 
 /* ids of what the player has put on, shared by every snowman in both scenes */
 let worn = [],
   reached = 0 /* the most balls ever stacked without the shield; only those unlock looks */,
-  dozed = false /* whether the snowmen have dozed off once, which unlocks it */,
+  found = [] /* ids of the FINDS that have happened once, which unlocks them */,
   idle = 0 /* seconds since the player last did anything */,
   toastTimer = 0;
 
@@ -115,13 +120,13 @@ const looksUnlockedAt = (n) => clamp(Math.floor((n - 5) / 5), 0, LOOKS.length),
     const open = LOOKS.slice(0, looksUnlockedAt(reached));
     return [
       ...open,
-      ...(dozed ? [DOZE] : []),
+      ...FINDS.filter((l) => found.includes(l.id)),
       ...GEAR.filter((g) => open.some((l) => l.gear?.includes(g.id))),
     ];
   },
   wornLook = (kind) => ALL_LOOKS.find((l) => l.kind === kind && worn.includes(l.id));
 
-const saveLooks = () => writeSave(LOOKS_KEY, JSON.stringify({ worn, reached, dozed }));
+const saveLooks = () => writeSave(LOOKS_KEY, JSON.stringify({ worn, reached, found }));
 
 /* unlocks what this height brings and tells so; a snowman the shield has helped does not count */
 function unlockLooks(c) {
@@ -147,7 +152,10 @@ function loadLooks() {
   try {
     const d = JSON.parse(readSave(LOOKS_KEY));
     if (d?.reached > 0) reached = d.reached;
-    dozed = !!d?.dozed;
+    /* saves from when dozing was the only one say so in their own way */
+    found = FINDS.map((l) => l.id).filter(
+      (id) => d?.found?.includes(id) || (id === 'doze' && d?.dozed),
+    );
     /* a record from before there were looks counts too, unless the shield was on */
     if (best && !best.guarded) reached = Math.max(reached, best.n);
     if (Array.isArray(d?.worn))
@@ -169,17 +177,43 @@ function toggleLook(look) {
   saveLooks();
 }
 
+/* unlocks one of the FINDS and lets these snowmen, given by their heads, show it */
+function discover(look, heads) {
+  found.push(look.id);
+  saveLooks();
+  if (!reducedMotion) for (const b of heads) b.motion = { look, t: 0, side: 1 };
+  announce(showUnlocked([look]));
+}
+
+/* like every look, these are only found in the endless scene and without the shield */
+const canDiscover = (look) => endless && !unbreakable && !found.includes(look.id);
+
 /* the first time the player does nothing for a minute the snowmen doze off, which unlocks dozing */
 function updateIdle(dt) {
-  if (dozed || !endless) return;
+  if (!canDiscover(DOZE)) return;
   idle += dt;
   if (idle < DOZE_AFTER) return;
-  const sleepy = balls.filter((b) => b.below && !ballAbove(b));
-  if (!sleepy.length) return;
-  dozed = true;
-  saveLooks();
-  if (!reducedMotion) for (const b of sleepy) b.motion = { look: DOZE, t: 0, side: 1 };
-  announce(showUnlocked([DOZE]));
+  const sleepy = balls.filter((b) => b.below && !b.guarded && !ballAbove(b));
+  if (sleepy.length) discover(DOZE, sleepy);
+}
+
+/* follows a thrown snowman until it has stood on the ground for a moment without falling apart */
+function updateTosses(dt) {
+  for (const b of balls) {
+    const toss = b.toss;
+    if (!toss) continue;
+    const c = stackFrom(b);
+    if (!canDiscover(DIZZY) || b.below || b.tilt || c.length < toss.n || c.some((a) => a.guarded)) {
+      b.toss = null;
+      continue;
+    }
+    toss.up = Math.max(toss.up, groundAt(b.x) - b.y - b.r);
+    if (b.fly) continue;
+    toss.rest += dt;
+    if (toss.rest < 0.8) continue;
+    b.toss = null;
+    if (toss.up >= groundY * DIZZY_HEIGHT) discover(DIZZY, [c[c.length - 1]]);
+  }
 }
 
 /* caught on the way down, so that nothing can keep them from getting here */
@@ -240,6 +274,42 @@ function drawSnores(r, doze) {
     ctx.stroke();
   }
   ctx.globalAlpha = alpha;
+}
+
+/* small stars circling a dizzy head with radius r; those behind it are drawn before it */
+function drawDizzyStars(r, dizzy, front) {
+  const alpha = ctx.globalAlpha;
+  ctx.fillStyle = '#f2c95c';
+  for (let i = 0; i < 4; i++) {
+    const a = dizzy.t * TAU * 3 + (i * TAU) / 4,
+      near = Math.sin(a);
+    if (near >= 0 !== front) continue;
+    const x = Math.cos(a) * r * 1.3,
+      y = -r * 1.02 + near * r * 0.24,
+      size = r * (0.2 + 0.05 * near);
+    ctx.globalAlpha = alpha * dizzy.ease * (0.8 + 0.2 * near);
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const q = (k * TAU) / 10 - TAU / 4,
+        l = k % 2 ? size * 0.45 : size;
+      ctx.lineTo(x + Math.cos(q) * l, y + Math.sin(q) * l);
+    }
+    ctx.fill();
+  }
+  ctx.globalAlpha = alpha;
+}
+
+/* an eye that has turned into a spinning spiral */
+function drawSpiralEye(x, y, r, turn) {
+  ctx.strokeStyle = '#333';
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.lineWidth = r * 0.3;
+  ctx.beginPath();
+  for (let i = 0; i <= 28; i++) {
+    const a = turn + (i / 28) * TAU * 2;
+    ctx.lineTo(x + (Math.cos(a) * r * i) / 28, y + (Math.sin(a) * r * i) / 28);
+  }
+  ctx.stroke();
 }
 
 const fillDot = (x, y, r, color) => {

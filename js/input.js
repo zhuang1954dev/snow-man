@@ -4,11 +4,14 @@ const DRAG_START = 5;
 /* takes the ball together with everything stacked on it */
 function pickUp(b, e) {
   const x = e.clientX,
-    y = e.clientY - cameraY;
+    y = e.clientY - cameraY,
+    whole = !b.below;
+  b.toss = null;
   b.below = b.from = b.tilt = null;
   b.vx = b.vy = 0;
   held = {
     b,
+    whole,
     id: e.pointerId,
     dx: b.x - x,
     dy: b.y - y,
@@ -95,12 +98,13 @@ const releaseBall = (e) => {
   if (e.pointerId === pan?.id) pan = null;
   if (e.pointerId === grab?.id) grab = null;
   if (!held || e.pointerId !== held.id) return;
-  const b = held.b;
+  const { b, whole } = held;
   held = null;
   cameraWait = RETURN_DELAY;
   b.vx = clamp(b.vx, -900, 900);
   b.vy = clamp(b.vy, -900, 900);
   b.fly = true;
+  if (whole && ballAbove(b)) b.toss = { n: stackFrom(b).length, up: 0, rest: 0 };
   if (Math.hypot(b.vx, b.vy) < 260) tryStack(b);
 };
 
@@ -119,18 +123,26 @@ addEventListener(
   },
 );
 
-/* iPhones may still zoom on a double tap; buttons are left out so quick taps on them all count */
+/* iPhones may still zoom on a double tap, so the second one is stopped everywhere; a button
+   under it is pressed by hand, so that quick taps on it all count */
 let lastTap = -Infinity;
 addEventListener(
   'touchend',
   (e) => {
-    if (e.timeStamp - lastTap < 500 && !e.target.closest('button:enabled')) e.preventDefault();
+    const again = e.timeStamp - lastTap < 500;
     lastTap = e.timeStamp;
+    if (!again || !e.cancelable) return;
+    e.preventDefault();
+    const { clientX, clientY } = e.changedTouches[0],
+      button = e.target.closest('button:enabled');
+    if (button?.contains(document.elementFromPoint(clientX, clientY))) button.click();
   },
   {
     passive: false,
   },
 );
+
+for (const type of ['dblclick', 'selectstart']) addEventListener(type, (e) => e.preventDefault());
 
 addEventListener('wheel', (e) => {
   if (!held) moveCamera(cameraY - e.deltaY);
