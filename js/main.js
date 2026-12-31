@@ -62,6 +62,9 @@ function start(d) {
     showSwitch('snow', snowing);
     showSwitch('wind', blowing);
   }
+  /* after the scene, since an older snowman in it may still set the record */
+  loadLooks();
+  showLooks();
   startAutosave();
   requestAnimationFrame((t) => {
     last = t;

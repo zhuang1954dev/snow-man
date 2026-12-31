@@ -136,7 +136,7 @@ const bindSwitch = (id, flip) => {
 /* endless, hammer and the arrow itself always stay; the others fold away to their left */
 function showButtons() {
   byId('ranking').hidden = !expanded || !endless;
-  byId('sturdy').hidden = !expanded;
+  byId('looks').hidden = byId('sturdy').hidden = !expanded;
   byId('snow').hidden = byId('wind').hidden = !expanded || reducedMotion;
   /* points to where the buttons go: right to fold them away, left to bring them out */
   byId('more-arrow').setAttribute('d', expanded ? 'M9.5 6l6 6-6 6' : 'M14.5 6l-6 6 6 6');
@@ -179,6 +179,12 @@ bindSwitch('wind', () => {
   blowing = !blowing;
   if (!blowing) calmWind();
   return blowing;
+});
+
+bindSwitch('looks', () => {
+  dressing = !dressing;
+  showLooks();
+  return dressing;
 });
 
 bindSwitch('ranking', () => {

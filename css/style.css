@@ -78,13 +78,13 @@ button:focus-visible {
 button[aria-pressed="false"] {
   opacity: 0.3;
 }
-/* all seven buttons fit side by side on a narrow phone */
-@media (max-width: 379px) {
+/* all eight buttons fit side by side on a narrow phone */
+@media (max-width: 419px) {
   main {
     padding-inline: 8px;
   }
   button {
-    width: min(44px, calc((100vw - 30px) / 7));
+    width: min(44px, calc((100vw - 32px) / 8));
     min-width: 0;
     padding: 0;
     margin-left: 2px;
@@ -131,6 +131,57 @@ svg {
 }
 #ranking-panel [hidden],
 #ranking-panel[hidden] {
+  display: none;
+}
+#looks-panel {
+  align-self: flex-end;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #191919b3;
+  font-size: 12px;
+}
+#looks-panel[hidden] {
+  display: none;
+}
+#looks-panel div {
+  display: flex;
+  align-items: center;
+}
+#looks-panel span {
+  width: 32px;
+  color: var(--soft);
+}
+/* choices inside the panel carry words, so they stay readable when not chosen */
+#looks-panel button {
+  width: 72px;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  font-size: 12px;
+  opacity: 1;
+}
+#looks-panel button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #191919d9;
+  color: #fff;
+  font-size: 14px;
+  pointer-events: none;
+}
+#toast[hidden] {
   display: none;
 }
 canvas {

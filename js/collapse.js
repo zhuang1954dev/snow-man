@@ -100,6 +100,20 @@ function collapseSnowman(b, dir = 0, extra) {
     rot: -dir * 1.5,
     s: 1,
   });
+  const accessory = wornLook('extra')?.id;
+  if (accessory === 'buttons')
+    f.parts.push({ k: accessory, v: lv(body.y), x: body.x - x, dx: dir * 5, rot: dir * 0.7, s: 1 });
+  if (accessory === 'bell')
+    f.parts.push({
+      k: accessory,
+      v: lv(top.y + top.r * 0.93),
+      x: top.x - x,
+      dx: dir * 7,
+      rot: dir * 0.9,
+      s: 1,
+    });
+  if (wornLook('hat'))
+    f.parts.push({ k: 'hat', v: lv(top.y), x: top.x - x, dx: dir * 6, rot: dir * 0.8, s: 1 });
   for (const q of [-1, 1])
     f.parts.push({
       k: 'arm',
