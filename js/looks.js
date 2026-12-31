@@ -1,7 +1,7 @@
 /* 成就：無限堆疊疊到 10 顆，之後每多 5 顆，解鎖一款雪人外觀 */
 const LOOKS_KEY = 'snow-man-looks';
 
-/* in the order they unlock; one of each kind can be worn, but any number of motions */
+/* in the order they unlock; one of each kind can be worn; motions are not chosen, snowmen just make them */
 const LOOKS = [
   { id: 'beanie', kind: 'hat', name: '毛線帽', draw: drawBeanie },
   { id: 'blue', kind: 'scarf', name: '藍圍巾', color: '#5b86a8', shade: '#466d8c' },
@@ -35,7 +35,7 @@ const LOOKS = [
   { id: 'wink', kind: 'motion', name: '眨單眼', seconds: 0.7 },
 ];
 
-const LOOK_KINDS = { hat: '帽子', scarf: '圍巾', extra: '配件', snow: '雪球', motion: '動作' };
+const LOOK_KINDS = { hat: '帽子', scarf: '圍巾', extra: '配件', snow: '雪球' };
 
 /* ids of what the player has put on, shared by every snowman in both scenes */
 let worn = [],
@@ -56,7 +56,7 @@ function unlockLooks(c) {
   saveLooks();
   const fresh = unlockedLooks().slice(looksUnlockedAt(before));
   if (!fresh.length) return '';
-  const text = `解鎖外觀：${fresh.map((l) => l.name).join('、')}`,
+  const text = `解鎖：${fresh.map((l) => l.name).join('、')}`,
     toast = byId('toast');
   toast.textContent = text;
   toast.hidden = false;
@@ -72,7 +72,7 @@ function loadLooks() {
     /* a record from before there were looks counts too, unless the shield was on */
     if (best && !best.guarded) reached = Math.max(reached, best.n);
     if (Array.isArray(d?.worn))
-      worn = unlockedLooks().flatMap((l) => (d.worn.includes(l.id) ? l.id : []));
+      worn = unlockedLooks().flatMap((l) => (l.kind in LOOK_KINDS && d.worn.includes(l.id) ? l.id : []));
   } catch {}
 }
 
@@ -80,17 +80,16 @@ function loadLooks() {
 function toggleLook(look) {
   if (worn.includes(look.id)) worn = worn.filter((id) => id !== look.id);
   else {
-    if (look.kind !== 'motion')
-      worn = worn.filter((id) => LOOKS.find((l) => l.id === id).kind !== look.kind);
+    worn = worn.filter((id) => LOOKS.find((l) => l.id === id).kind !== look.kind);
     worn.push(look.id);
   }
   saveLooks();
 }
 
-/* every so often a snowman makes one of the chosen motions by itself; it never affects balance */
+/* every so often a snowman makes one of the unlocked motions by itself; it never affects balance */
 function updateMotions(dt) {
   if (reducedMotion) return;
-  const motions = LOOKS.filter((l) => l.kind === 'motion' && worn.includes(l.id));
+  const motions = unlockedLooks().filter((l) => l.kind === 'motion');
   for (const b of balls) {
     if (b.motion) {
       b.motion.t += dt / b.motion.look.seconds;

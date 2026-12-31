@@ -27,11 +27,10 @@ const THUMB_VIEWS = {
   scarf: [-58, 48],
   extra: [-52, 56],
   snow: [-50, 108],
-  motion: [-70, 74],
 };
 
-/* the snowman wearing just this one look; motions play in a loop */
-function drawThumb(look, thumb, t) {
+/* the snowman wearing just this one look */
+function drawThumb(look, thumb) {
   const size = thumb.width,
     [middle, span] = THUMB_VIEWS[look.kind],
     main = ctx,
@@ -44,11 +43,8 @@ function drawThumb(look, thumb, t) {
   worn = [look.id];
   model.fx = 0.5;
   model.fy = 0;
-  model.motion =
-    look.kind === 'motion'
-      ? { look, t: reducedMotion ? 0.35 : (t / (look.seconds + 0.5)) % 1, side: 1 }
-      : null;
-  withMannequin(() => drawSnowman(mannequin[0], reducedMotion ? 1 : t));
+  model.motion = null;
+  withMannequin(() => drawSnowman(mannequin[0], 1));
   Object.assign(model, { motion, fx, fy });
   worn = outfit;
   ctx = main;
@@ -83,21 +79,15 @@ function drawWardrobe(dt, t) {
   ctx.scale(scale, scale);
   withMannequin(() => drawSnowman(mannequin[0], t));
   ctx.restore();
-
-  if (lookKind === 'motion' && !reducedMotion)
-    for (const c of byId('look-items').querySelectorAll('canvas'))
-      drawThumb(LOOKS.find((l) => l.id === c.dataset.look), c, t);
 }
 
-/* the snowman hops into what it just got, and shows a motion right away */
+/* the snowman hops into what it just got */
 function tryOn(look) {
   toggleLook(look);
   for (const b of mannequin) {
     b.sq = reducedMotion ? 0 : 0.09;
     b.st = 0;
   }
-  if (look.kind === 'motion')
-    model.motion = !reducedMotion && worn.includes(look.id) ? { look, t: 0, side: 1 } : null;
   showWorn();
 }
 
@@ -123,11 +113,11 @@ function showItems() {
       const thumb = document.createElement('canvas'),
         name = document.createElement('span');
       thumb.width = thumb.height = 192;
-      thumb.dataset.look = b.dataset.look = look.id;
+      b.dataset.look = look.id;
       name.textContent = look.name;
       b.append(thumb, name);
       b.onclick = () => tryOn(look);
-      drawThumb(look, thumb, 1);
+      drawThumb(look, thumb);
       return b;
     }),
   );
