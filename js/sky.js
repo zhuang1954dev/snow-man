@@ -11,8 +11,18 @@ const SKIES = [
 ];
 
 /* which sky is showing, set only by how far up the view is; a fraction lies between two skies */
+/* the same skies on Halloween, in purple and orange */
+const SPOOKY_SKIES = [
+  { top: [41, 27, 60], low: [126, 68, 52] },
+  { top: [49, 30, 66], low: [122, 66, 74] },
+  { top: [30, 17, 52], low: [98, 48, 80] },
+  { top: [22, 11, 42], low: [80, 36, 84] },
+  { top: [10, 5, 18], low: [48, 20, 48] },
+];
+
 let skyLevel = 0,
-  skyArt = null;
+  skyArt = null,
+  skyArtSpooky = false;
 
 const skyAt = (up) => clamp(up / SKY_HEIGHT, 0, SKIES.length - 1);
 
@@ -35,20 +45,24 @@ const CLOUDS = Array.from({ length: 11 }, (_, i) => ({
   size: 0.7 + scatter(i, 7) * 0.7,
   speed: 3 + scatter(i, 8) * 5,
   color: ['#46525f', '#536170', '#3d4854'][i % 3],
+  spooky: ['#5b4168', '#7a4f63', '#4c3860'][i % 3],
   humps: Array.from({ length: 5 }, (_, k) => 0.55 + scatter(i * 5 + k, 9) * 0.45),
 }));
 
 function drawSky(t) {
   skyLevel = skyAt(cameraY);
-  const at = Math.min(SKIES.length - 2, Math.floor(skyLevel)),
+  const dark = spooky(),
+    skies = dark ? SPOOKY_SKIES : SKIES,
+    at = Math.min(SKIES.length - 2, Math.floor(skyLevel)),
     k = smoothstep(skyLevel - at),
     mix = (side) =>
-      `rgb(${SKIES[at][side].map((v, i) => lerp(v, SKIES[at + 1][side][i], k)).join(' ')})`,
+      `rgb(${skies[at][side].map((v, i) => lerp(v, skies[at + 1][side][i], k)).join(' ')})`,
     g = ctx.createLinearGradient(0, 0, 0, groundY);
   g.addColorStop(0, mix('top'));
   g.addColorStop(1, mix('low'));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, viewWidth, viewHeight);
+  if (dark && skyLevel < 1) drawHarvestMoon();
   if (!skyLevel) return;
   ctx.save();
   if (reducedMotion) t = 0;
@@ -92,7 +106,7 @@ function drawClouds(t) {
       x = ((c.x * span + t * c.speed) % span) - wide,
       y = c.y * viewHeight + sink,
       step = wide / c.humps.length;
-    ctx.fillStyle = c.color;
+    ctx.fillStyle = spooky() ? c.spooky : c.color;
     ctx.beginPath();
     /* a flat foot with round ends, then the humps on it */
     const foot = step * 0.32,
@@ -121,13 +135,16 @@ function drawMoon() {
   const r = clamp(Math.min(viewWidth, viewHeight) * 0.075, 26, 52),
     x = viewWidth * 0.7,
     y = viewHeight * 0.29 + sinkOf(2),
-    show = showOf(2);
+    show = showOf(2),
+    [halo, face, spots] = spooky()
+      ? ['#f2a14e', '#eba75a', '#d98f45']
+      : ['#dcd8c4', '#dedac8', '#c6c1ad'];
   const g = ctx.createRadialGradient(x, y, r, x, y, r * 3);
-  g.addColorStop(0, '#dcd8c42e');
-  g.addColorStop(1, '#dcd8c400');
+  g.addColorStop(0, `${halo}2e`);
+  g.addColorStop(1, `${halo}00`);
   ctx.globalAlpha = show;
   skyDisc(x, y, r * 3, g);
-  skyDisc(x, y, r, '#dedac8');
+  skyDisc(x, y, r, face);
   for (const [dx, dy, s] of [
     [-0.35, -0.25, 0.24],
     [0.3, 0.1, 0.17],
@@ -135,11 +152,12 @@ function drawMoon() {
     [0.35, -0.45, 0.11],
     [-0.6, 0.25, 0.1],
   ])
-    skyDisc(x + dx * r, y + dy * r, s * r, '#c6c1ad');
+    skyDisc(x + dx * r, y + dy * r, s * r, spots);
 }
 
 /* a soft band made of many faint specks and blots, painted once and then only shown */
 function paintMilkyWay() {
+  skyArtSpooky = spooky();
   const art = document.createElement('canvas'),
     c = art.getContext('2d'),
     long = Math.hypot(viewWidth, viewHeight);
@@ -161,7 +179,7 @@ function paintMilkyWay() {
       (scatter(i, 11) - 0.5) * long,
       (scatter(i, 12) - 0.5) * half,
       half * (0.6 + scatter(i, 13) * 0.6),
-      ['#8f86c9', '#6f8ac4', '#b58bb8'][i % 3],
+      (skyArtSpooky ? ['#a66fc4', '#d9803f', '#c45f8a'] : ['#8f86c9', '#6f8ac4', '#b58bb8'])[i % 3],
       0.13,
     );
   /* dark lanes along the middle */
@@ -185,14 +203,17 @@ function paintMilkyWay() {
 }
 
 function drawMilkyWay() {
-  if (skyArt?.width !== viewWidth || skyArt?.height !== viewHeight) skyArt = paintMilkyWay();
+  if (skyArt?.width !== viewWidth || skyArt?.height !== viewHeight || skyArtSpooky !== spooky())
+    skyArt = paintMilkyWay();
   ctx.globalAlpha = smoothstep(skyLevel - 2) * (1 - 0.6 * smoothstep(skyLevel - 3));
   ctx.drawImage(skyArt, 0, 0, viewWidth, viewHeight);
 }
 
 function drawPlanets() {
   const u = clamp(Math.min(viewWidth, viewHeight) * 0.07, 24, 50),
-    sink = sinkOf(4);
+    sink = sinkOf(4),
+    /* on Halloween: purple with orange rings, a pumpkin orange one and a sickly green one */
+    hue = (plain, dark) => (spooky() ? dark : plain);
   ctx.globalAlpha = showOf(4);
   /* each planet is a disc with flat bands or patches cut to its edge */
   const planet = (x, y, r, color, shapes) => {
@@ -219,27 +240,27 @@ function drawPlanets() {
     ctx.translate(viewWidth * 0.26, viewHeight * 0.25 + sink);
     ctx.rotate(-0.32);
     ctx.lineWidth = u * 0.2;
-    ctx.strokeStyle = '#b9a27a';
+    ctx.strokeStyle = hue('#b9a27a', '#d9803f');
     ctx.beginPath();
     ctx.ellipse(0, 0, u * 1.8, u * 0.5, 0, from, to);
     ctx.stroke();
     ctx.restore();
   };
   ring(Math.PI, TAU);
-  planet(0.26, 0.25, u, '#cfae78', [
-    [0, -0.45, 1.2, 0.14, '#b9935f'],
-    [0, 0.1, 1.2, 0.12, '#dcc08f'],
-    [0, 0.55, 1.2, 0.16, '#b9935f'],
+  planet(0.26, 0.25, u, hue('#cfae78', '#7d5aa6'), [
+    [0, -0.45, 1.2, 0.14, hue('#b9935f', '#654688')],
+    [0, 0.1, 1.2, 0.12, hue('#dcc08f', '#9371bb')],
+    [0, 0.55, 1.2, 0.16, hue('#b9935f', '#654688')],
   ]);
   ring(0, Math.PI);
-  planet(0.76, 0.36, u * 0.62, '#b85c3e', [
-    [-0.3, -0.2, 0.4, 0.2, '#9c4a32'],
-    [0.35, 0.3, 0.35, 0.18, '#9c4a32'],
-    [0, -1, 0.5, 0.25, '#e3d3c6'],
+  planet(0.76, 0.36, u * 0.62, hue('#b85c3e', '#dd8038'), [
+    [-0.3, -0.2, 0.4, 0.2, hue('#9c4a32', '#b9622a')],
+    [0.35, 0.3, 0.35, 0.18, hue('#9c4a32', '#b9622a')],
+    [0, -1, 0.5, 0.25, hue('#e3d3c6', '#5f6b3c')],
   ]);
-  planet(0.55, 0.15, u * 0.4, '#5a8fb8', [
-    [-0.35, -0.2, 0.45, 0.4, '#6f9f74'],
-    [0.45, 0.4, 0.4, 0.3, '#6f9f74'],
-    [0.1, 0, 0.7, 0.12, '#d7e2e8'],
+  planet(0.55, 0.15, u * 0.4, hue('#5a8fb8', '#6d9a52'), [
+    [-0.35, -0.2, 0.45, 0.4, hue('#6f9f74', '#507a3e')],
+    [0.45, 0.4, 0.4, 0.3, hue('#6f9f74', '#507a3e')],
+    [0.1, 0, 0.7, 0.12, hue('#d7e2e8', '#a5c97c')],
   ]);
 }

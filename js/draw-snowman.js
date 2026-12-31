@@ -35,7 +35,7 @@ const traceBall = (r, s, n = 64) => {
   ctx.closePath();
 };
 
-function drawBall(b, next, color = SNOW_COLOR) {
+function drawBall(b, next, theme) {
   const k = b.sq * Math.exp(-9 * b.st) * Math.cos(24 * b.st);
   ctx.save();
   ctx.translate(b.x, b.y + b.r * k);
@@ -46,8 +46,9 @@ function drawBall(b, next, color = SNOW_COLOR) {
   ctx.restore();
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = color;
+  ctx.fillStyle = theme?.color ?? SNOW_COLOR;
   ctx.fillRect(-30, -30, 60, 60);
+  theme?.paint(b.r, !next);
   ctx.save();
   ctx.rotate(b.rot);
   ctx.globalAlpha = 0.55;
@@ -89,11 +90,12 @@ function drawArm(b, s, k, t, turn, greet) {
   ctx.translate(s * r * 0.82, r * 0.02);
   ctx.scale(s * k, k);
   ctx.rotate(wave);
-  drawTwig(r);
+  drawTwig(r, s);
   ctx.restore();
 }
 
-function drawTwig(r) {
+/* the right hand is the one that holds things */
+function drawTwig(r, s) {
   ctx.strokeStyle = TWIG_COLOR;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -109,7 +111,8 @@ function drawTwig(r) {
   ctx.moveTo(r * 0.5, -r * 0.2);
   ctx.lineTo(r * 0.78, -r * 0.34);
   ctx.stroke();
-  if (wornLook('extra')?.id === 'mittens') drawMitten(r);
+  const extra = wornLook('extra');
+  if (extra?.on === 'hands' || (extra?.on === 'hand' && s > 0)) extra.draw(r);
 }
 
 function drawNose(r, f, e) {
@@ -168,6 +171,26 @@ function drawScarf(r, t) {
   markScarf(look, r);
 }
 
+function drawPlainFace(r, f, e, k, shut) {
+  ctx.fillStyle = '#333';
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(
+      s * r * 0.31,
+      -r * 0.13,
+      r * 0.105 * k,
+      (shut(s) ? 0.025 : 0.115) * r * k,
+      0,
+      0,
+      TAU,
+    );
+    ctx.fill();
+  }
+  ctx.translate(f * r * 0.12, r * 0.16);
+  ctx.scale(k, k);
+  drawNose(r, f, e);
+}
+
 function drawSnowman(b, t) {
   const c = stackFrom(b),
     n = c.length,
@@ -176,8 +199,8 @@ function drawSnowman(b, t) {
     k = n > 1 ? easeOutBack((top.age - 0.28) / 0.3) : 0,
     body = c[n - 2],
     turn = b.tilt?.angle ?? 0,
-    color = n > 1 ? wornLook('snow')?.color : undefined,
-    extra = wornLook('extra')?.id,
+    theme = n > 1 ? wornLook('theme') : undefined,
+    extra = wornLook('extra'),
     greet = motionOf(top, 'wave'),
     nod = motionOf(top, 'nod'),
     dip = nod ? nod.ease * Math.sin(nod.t * TAU) ** 2 : 0;
@@ -188,26 +211,26 @@ function drawSnowman(b, t) {
   c.forEach((a, i) => {
     ctx.save();
     if (a === top) ctx.translate(0, dip * r * 0.14);
-    drawBall(a, i < n - 1, color);
+    drawBall(a, i < n - 1, theme);
     ctx.restore();
   });
   if (n < 2 || k <= 0) return;
-  if (extra === 'buttons') {
+  if (extra?.on === 'chest') {
     ctx.save();
     ctx.translate(body.x, body.y);
     ctx.rotate(turn);
     ctx.scale(k, k);
-    drawButtons(body.r);
+    extra.draw(body.r);
     ctx.restore();
   }
-  if (n > 2 || extra === 'bell') {
+  if (n > 2 || extra?.on === 'neck') {
     ctx.save();
     ctx.translate(top.x, top.y);
     ctx.rotate(turn);
     ctx.translate(0, r * 0.93);
     ctx.scale(k, k);
     if (n > 2) drawScarf(r, t);
-    if (extra === 'bell') drawBell(r);
+    if (extra?.on === 'neck') extra.draw(r);
     ctx.restore();
   }
   const f = top.fx,
@@ -219,23 +242,11 @@ function drawSnowman(b, t) {
   ctx.rotate(turn);
   ctx.save();
   ctx.translate(f * r * 0.17, -r * 0.12 + e * r * 0.12 + dip * r * 0.2);
-  ctx.fillStyle = '#333';
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(
-      s * r * 0.31,
-      -r * 0.13,
-      r * 0.105 * k,
-      (blink || wink === s ? 0.025 : 0.115) * r * k,
-      0,
-      0,
-      TAU,
-    );
-    ctx.fill();
-  }
-  ctx.translate(f * r * 0.12, r * 0.16);
-  ctx.scale(k, k);
-  drawNose(r, f, e);
+  const shut = (s) => blink || wink === s;
+  if (theme) {
+    ctx.scale(k, k);
+    theme.face(r, shut);
+  } else drawPlainFace(r, f, e, k, shut);
   ctx.restore();
   ctx.translate(f * r * 0.05, dip * r * 0.08);
   ctx.scale(k, k);

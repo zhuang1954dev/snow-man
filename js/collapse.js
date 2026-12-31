@@ -92,18 +92,20 @@ function collapseSnowman(b, dir = 0, extra) {
       rot: dir * 1.45,
       s: 1,
     });
-  f.parts.push({
-    k: 'nose',
-    v: lv(top.y + top.r * 0.06),
-    x: top.x - x + top.fx * top.r * 0.29,
-    dx: -dir * 9,
-    rot: -dir * 1.5,
-    s: 1,
-  });
-  const accessory = wornLook('extra')?.id;
-  if (accessory === 'buttons')
+  /* the themes have faces without a carrot */
+  if (!wornLook('theme'))
+    f.parts.push({
+      k: 'nose',
+      v: lv(top.y + top.r * 0.06),
+      x: top.x - x + top.fx * top.r * 0.29,
+      dx: -dir * 9,
+      rot: -dir * 1.5,
+      s: 1,
+    });
+  const accessory = wornLook('extra')?.on;
+  if (accessory === 'chest')
     f.parts.push({ k: accessory, v: lv(body.y), x: body.x - x, dx: dir * 5, rot: dir * 0.7, s: 1 });
-  if (accessory === 'bell')
+  if (accessory === 'neck')
     f.parts.push({
       k: accessory,
       v: lv(top.y + top.r * 0.93),

@@ -168,7 +168,7 @@ svg {
   margin: 0 auto;
   padding: 10px;
   border-radius: 20px;
-  background: #ffffff12;
+  background: #1d1a22e6;
 }
 #look-tabs,
 #look-items {
@@ -190,16 +190,20 @@ svg {
   background: #ffffff1f;
   color: #fff;
 }
+/* always two rows high, so the snowman keeps its place from one kind to the next */
 #look-items {
+  --item: 124px;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  align-content: start;
+  gap: 8px;
+  height: calc(var(--item) * 2 + 8px);
 }
 #look-items button {
   flex-direction: column;
   gap: 2px;
   width: auto;
   min-width: 0;
-  height: 124px;
+  height: var(--item);
   padding: 6px;
   border: 2px solid transparent;
   border-radius: 16px;
@@ -218,8 +222,13 @@ svg {
 #look-items canvas {
   position: static;
   z-index: auto;
-  width: 84px;
-  height: 84px;
+  width: calc(var(--item) - 40px);
+  height: calc(var(--item) - 40px);
+}
+@media (max-height: 680px) {
+  #look-items {
+    --item: 98px;
+  }
 }
 /* side by side when there is more width than height */
 @media (orientation: landscape) {

@@ -1,12 +1,21 @@
 /* 成就：無限堆疊疊到 10 顆，之後每多 5 顆，解鎖一款雪人外觀 */
 const LOOKS_KEY = 'snow-man-looks';
 
-/* in the order they unlock; one of each kind can be worn; motions are not chosen, snowmen just make them */
+/* in the order they unlock; one of each kind can be worn; motions are not chosen, snowmen
+   just make them; a theme brings its own hat, scarf and extra along, which are listed in GEAR */
 const LOOKS = [
   { id: 'beanie', kind: 'hat', name: '毛線帽', draw: drawBeanie },
   { id: 'blue', kind: 'scarf', name: '藍圍巾', color: '#5b86a8', shade: '#466d8c' },
-  { id: 'buttons', kind: 'extra', name: '鈕扣' },
-  { id: 'ice', kind: 'snow', name: '冰藍雪球', color: '#b9d8e8' },
+  { id: 'buttons', kind: 'extra', name: '鈕扣', on: 'chest', draw: drawButtons },
+  {
+    id: 'pumpkin',
+    kind: 'theme',
+    name: '南瓜',
+    color: '#e08a3c',
+    paint: paintPumpkin,
+    face: facePumpkin,
+    gear: ['witch', 'candycorn', 'pail'],
+  },
   { id: 'wave', kind: 'motion', name: '揮手', seconds: 2.4 },
   { id: 'santa', kind: 'hat', name: '聖誕帽', draw: drawSantaHat },
   {
@@ -17,8 +26,16 @@ const LOOKS = [
     shade: '#497a5c',
     mark: '#eeeae0',
   },
-  { id: 'bell', kind: 'extra', name: '鈴鐺' },
-  { id: 'pink', kind: 'snow', name: '粉紅雪球', color: '#efc7d0' },
+  { id: 'bell', kind: 'extra', name: '鈴鐺', on: 'neck', draw: drawBell },
+  {
+    id: 'ghost',
+    kind: 'theme',
+    name: '幽靈',
+    color: '#d6cfec',
+    paint: paintGhost,
+    face: faceGhost,
+    gear: ['bats', 'rags', 'lantern'],
+  },
   { id: 'nod', kind: 'motion', name: '點頭', seconds: 1.6 },
   { id: 'bunny', kind: 'hat', name: '兔耳朵', draw: drawBunnyEars },
   {
@@ -30,21 +47,69 @@ const LOOKS = [
     mark: '#fff4ee',
     dotted: true,
   },
-  { id: 'mittens', kind: 'extra', name: '手套' },
-  { id: 'gold', kind: 'snow', name: '金色雪球', color: '#e6c578' },
+  { id: 'mittens', kind: 'extra', name: '手套', on: 'hands', draw: drawMitten },
+  {
+    id: 'skeleton',
+    kind: 'theme',
+    name: '骷髏',
+    color: '#3a3344',
+    paint: paintBones,
+    face: faceSkull,
+    gear: ['tophat', 'crypt', 'bone'],
+  },
   { id: 'wink', kind: 'motion', name: '眨單眼', seconds: 0.7 },
 ];
 
-const LOOK_KINDS = { hat: '帽子', scarf: '圍巾', extra: '配件', snow: '雪球' };
+/* unlocked together with the theme they belong to, and free to mix with anything else */
+const GEAR = [
+  { id: 'witch', kind: 'hat', name: '巫婆帽', draw: drawWitchHat },
+  {
+    id: 'candycorn',
+    kind: 'scarf',
+    name: '橘紫圍巾',
+    color: '#6d4c92',
+    shade: '#563a77',
+    mark: '#e58a35',
+  },
+  { id: 'pail', kind: 'extra', name: '糖果桶', on: 'hand', draw: drawCandyPail },
+  { id: 'bats', kind: 'hat', name: '蝙蝠髮箍', draw: drawBatBand },
+  {
+    id: 'rags',
+    kind: 'scarf',
+    name: '星點圍巾',
+    color: '#4f4a78',
+    shade: '#3d3960',
+    mark: '#f2d68a',
+    dotted: true,
+  },
+  { id: 'lantern', kind: 'extra', name: '提燈', on: 'hand', draw: drawHandLantern },
+  { id: 'tophat', kind: 'hat', name: '高禮帽', draw: drawTopHat },
+  {
+    id: 'crypt',
+    kind: 'scarf',
+    name: '黑紅圍巾',
+    color: '#a5343a',
+    shade: '#84282e',
+    mark: '#2c2430',
+  },
+  { id: 'bone', kind: 'extra', name: '骨頭領結', on: 'neck', draw: drawBoneTie },
+];
+
+const ALL_LOOKS = [...LOOKS, ...GEAR];
+
+const LOOK_KINDS = { theme: '主題', hat: '帽子', scarf: '圍巾', extra: '配件' };
 
 /* ids of what the player has put on, shared by every snowman in both scenes */
 let worn = [],
-  reached = 0, /* the most balls ever stacked without the shield; only those unlock looks */
+  reached = 0 /* the most balls ever stacked without the shield; only those unlock looks */,
   toastTimer = 0;
 
 const looksUnlockedAt = (n) => clamp(Math.floor((n - 5) / 5), 0, LOOKS.length),
-  unlockedLooks = () => LOOKS.slice(0, looksUnlockedAt(reached)),
-  wornLook = (kind) => LOOKS.find((l) => l.kind === kind && worn.includes(l.id));
+  unlockedLooks = () => {
+    const open = LOOKS.slice(0, looksUnlockedAt(reached));
+    return [...open, ...GEAR.filter((g) => open.some((l) => l.gear?.includes(g.id)))];
+  },
+  wornLook = (kind) => ALL_LOOKS.find((l) => l.kind === kind && worn.includes(l.id));
 
 const saveLooks = () => writeSave(LOOKS_KEY, JSON.stringify({ worn, reached }));
 
@@ -54,9 +119,9 @@ function unlockLooks(c) {
   const before = reached;
   reached = c.length;
   saveLooks();
-  const fresh = unlockedLooks().slice(looksUnlockedAt(before));
+  const fresh = LOOKS.slice(looksUnlockedAt(before), looksUnlockedAt(reached));
   if (!fresh.length) return '';
-  const text = `解鎖：${fresh.map((l) => l.name).join('、')}`,
+  const text = `解鎖：${fresh.map((l) => (l.gear ? `${l.name}主題與整套配件` : l.name)).join('、')}`,
     toast = byId('toast');
   toast.textContent = text;
   toast.hidden = false;
@@ -72,15 +137,19 @@ function loadLooks() {
     /* a record from before there were looks counts too, unless the shield was on */
     if (best && !best.guarded) reached = Math.max(reached, best.n);
     if (Array.isArray(d?.worn))
-      worn = unlockedLooks().flatMap((l) => (l.kind in LOOK_KINDS && d.worn.includes(l.id) ? l.id : []));
+      worn = unlockedLooks().flatMap((l) =>
+        l.kind in LOOK_KINDS && d.worn.includes(l.id) ? l.id : [],
+      );
   } catch {}
 }
 
-/* tapping a look puts it on, tapping it again takes it off */
+/* tapping a look puts it on, tapping it again takes it off; a theme does so with all its gear */
 function toggleLook(look) {
-  if (worn.includes(look.id)) worn = worn.filter((id) => id !== look.id);
+  if (worn.includes(look.id))
+    worn = worn.filter((id) => id !== look.id && !look.gear?.includes(id));
+  else if (look.gear) worn = [look.id, ...look.gear];
   else {
-    worn = worn.filter((id) => LOOKS.find((l) => l.id === id).kind !== look.kind);
+    worn = worn.filter((id) => ALL_LOOKS.find((l) => l.id === id).kind !== look.kind);
     worn.push(look.id);
   }
   saveLooks();
