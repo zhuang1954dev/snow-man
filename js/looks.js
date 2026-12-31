@@ -66,7 +66,7 @@ const DOZE = { id: 'doze', kind: 'motion', name: '打瞌睡', seconds: 7 },
   DOZE_AFTER = 60,
   DIZZY = { id: 'dizzy', kind: 'motion', name: '暈眩', seconds: 4.5 },
   /* how high a throw has to go, as a part of the way from the ground to the top of the screen */
-  DIZZY_HEIGHT = 0.7,
+  DIZZY_HEIGHT = 0.4,
   FINDS = [DOZE, DIZZY];
 
 /* unlocked together with the theme they belong to, and free to mix with anything else */
