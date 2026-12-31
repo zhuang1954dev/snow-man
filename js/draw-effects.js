@@ -150,6 +150,14 @@ function drawFall(f) {
   ctx.closePath();
   ctx.fillStyle = SNOW_COLOR;
   ctx.fill();
+  /* coloured balls turn back into plain snow on the way down */
+  const color = wornLook('snow')?.color;
+  if (color) {
+    ctx.globalAlpha = 1 - smoothstep(t * 1.3);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
   ctx.clip();
   ctx.save();
   ctx.translate(f.x, f.gy - Ht);
@@ -208,9 +216,12 @@ function drawParts(f, t) {
       drawTwig(f.body);
     } else {
       ctx.rotate(p.rot * e);
-      p.k === 'scarf'
-        ? drawScarf(r * (1 - 0.06 * e), t)
-        : drawNose(r, lerp(f.face.f, Math.sign(f.face.f || 1) * 0.5, k), f.face.e * (1 - k));
+      if (p.k === 'scarf') drawScarf(r * (1 - 0.06 * e), t);
+      else if (p.k === 'bell') drawBell(r);
+      else if (p.k === 'buttons') drawButtons(f.body);
+      else if (p.k === 'hat') wornLook('hat')?.draw(r);
+      else
+        drawNose(r, lerp(f.face.f, Math.sign(f.face.f || 1) * 0.5, k), f.face.e * (1 - k));
     }
     ctx.restore();
   }

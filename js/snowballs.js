@@ -128,7 +128,7 @@ function tryStack(a) {
     c[c.length - 1].fx = 0;
     c[c.length - 1].fy = 0;
     recordStack(c);
-    const treat = celebrateHeight(c[0], n);
+    const treat = celebrateHeight(c[0], n) + unlockLooks(c);
     announce(
       n === 2
         ? '雪人有臉了，再疊一顆會圍上圍巾。'

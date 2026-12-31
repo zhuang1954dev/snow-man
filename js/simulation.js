@@ -12,6 +12,7 @@ function update(dt, t) {
   collideBalls();
   updateStacks(dt);
   updateFaces(dt);
+  updateMotions(dt);
   driftFromCrests(dt);
   updateSpecks(dt, t);
   updateSurprise(dt);

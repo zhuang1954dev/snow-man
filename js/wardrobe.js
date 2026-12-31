@@ -1,0 +1,173 @@
+/* 換裝畫面：中間一個大雪人，分類標籤與圖案格子；開著時遊戲暫停 */
+let lookKind = 'hat';
+
+/* a snowman of its own to dress, apart from the ones in the scenes */
+const mannequin = [
+  [20, -19, 0.6],
+  [17.5, -50, 2.1],
+  [15, -77, 4],
+].map(([r, y, seed]) =>
+  Object.assign(createBall(0, y, r), { rot: seed, s: [seed, seed * 2, seed * 3], age: 9 }),
+);
+mannequin[1].below = mannequin[0];
+mannequin[2].below = mannequin[1];
+const model = mannequin[2];
+
+/* the drawing code looks at the balls in the scene, so the mannequin takes their place meanwhile */
+function withMannequin(act) {
+  const scene = balls;
+  balls = mannequin;
+  act();
+  balls = scene;
+}
+
+/* what part of the snowman a thumbnail shows: its middle, and how much of it fits */
+const THUMB_VIEWS = {
+  hat: [-85, 58],
+  scarf: [-58, 48],
+  extra: [-52, 56],
+  snow: [-50, 108],
+  motion: [-70, 74],
+};
+
+/* the snowman wearing just this one look; motions play in a loop */
+function drawThumb(look, thumb, t) {
+  const size = thumb.width,
+    [middle, span] = THUMB_VIEWS[look.kind],
+    main = ctx,
+    outfit = worn,
+    { motion, fx, fy } = model;
+  ctx = thumb.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, size, size);
+  ctx.setTransform(size / span, 0, 0, size / span, size / 2, size / 2 - (middle * size) / span);
+  worn = [look.id];
+  model.fx = 0.5;
+  model.fy = 0;
+  model.motion =
+    look.kind === 'motion'
+      ? { look, t: reducedMotion ? 0.35 : (t / (look.seconds + 0.5)) % 1, side: 1 }
+      : null;
+  withMannequin(() => drawSnowman(mannequin[0], reducedMotion ? 1 : t));
+  Object.assign(model, { motion, fx, fy });
+  worn = outfit;
+  ctx = main;
+}
+
+function drawWardrobe(dt, t) {
+  const box = byId('stage').getBoundingClientRect(),
+    x = box.left + box.width / 2,
+    floor = box.bottom - box.height * 0.1,
+    scale = Math.min((box.height * 0.84) / 114, box.width / 84);
+  for (const b of mannequin) b.st += dt;
+  const k = Math.min(1, dt * 7);
+  model.fx += (clamp((look.x - x) / 160, -1, 1) - model.fx) * k;
+  model.fy += (clamp((look.y - floor - model.y * scale) / 260, -1, 1) - model.fy) * k;
+  withMannequin(() => updateMotions(dt));
+
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#17191b';
+  ctx.fillRect(0, 0, viewWidth, viewHeight);
+  const glow = ctx.createRadialGradient(x, floor - 60 * scale, 0, x, floor - 60 * scale, 110 * scale);
+  glow.addColorStop(0, '#4a5258');
+  glow.addColorStop(1, '#4a525800');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, viewWidth, viewHeight);
+  ctx.fillStyle = SNOW_COLOR;
+  ctx.beginPath();
+  ctx.ellipse(x, floor + 3 * scale, 40 * scale, 6 * scale, 0, 0, TAU);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x, floor);
+  ctx.scale(scale, scale);
+  withMannequin(() => drawSnowman(mannequin[0], t));
+  ctx.restore();
+
+  if (lookKind === 'motion' && !reducedMotion)
+    for (const c of byId('look-items').querySelectorAll('canvas'))
+      drawThumb(LOOKS.find((l) => l.id === c.dataset.look), c, t);
+}
+
+/* the snowman hops into what it just got, and shows a motion right away */
+function tryOn(look) {
+  toggleLook(look);
+  for (const b of mannequin) {
+    b.sq = reducedMotion ? 0 : 0.09;
+    b.st = 0;
+  }
+  if (look.kind === 'motion')
+    model.motion = !reducedMotion && worn.includes(look.id) ? { look, t: 0, side: 1 } : null;
+  showWorn();
+}
+
+function showWorn() {
+  for (const b of byId('look-items').children)
+    b.setAttribute('aria-pressed', worn.includes(b.dataset.look));
+}
+
+function showItems() {
+  const open = unlockedLooks();
+  for (const tab of byId('look-tabs').children)
+    tab.setAttribute('aria-selected', tab.dataset.kind === lookKind);
+  byId('look-items').replaceChildren(
+    ...LOOKS.filter((l) => l.kind === lookKind).map((look) => {
+      const b = document.createElement('button');
+      if (!open.includes(look)) {
+        b.disabled = true;
+        b.setAttribute('aria-label', '尚未解鎖');
+        b.innerHTML =
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></svg><span>？</span>';
+        return b;
+      }
+      const thumb = document.createElement('canvas'),
+        name = document.createElement('span');
+      thumb.width = thumb.height = 192;
+      thumb.dataset.look = b.dataset.look = look.id;
+      name.textContent = look.name;
+      b.append(thumb, name);
+      b.onclick = () => tryOn(look);
+      drawThumb(look, thumb, 1);
+      return b;
+    }),
+  );
+  showWorn();
+}
+
+function showWardrobe() {
+  byId('wardrobe').hidden = !dressing;
+  /* the buttons and any notice of the game step aside */
+  document.querySelector('main').style.visibility = dressing ? 'hidden' : '';
+  if (!dressing) return;
+  model.motion = null;
+  showItems();
+  byId('wardrobe-close').focus({ preventScroll: true });
+}
+
+for (const [kind, title] of Object.entries(LOOK_KINDS)) {
+  const tab = document.createElement('button');
+  tab.setAttribute('role', 'tab');
+  tab.dataset.kind = kind;
+  tab.textContent = title;
+  tab.onclick = () => {
+    lookKind = kind;
+    showItems();
+  };
+  byId('look-tabs').append(tab);
+}
+
+/* closing is the same as switching the button off */
+const closeWardrobe = () => {
+  byId('looks').click();
+  byId('looks').focus({ preventScroll: true });
+};
+
+byId('wardrobe-close').onclick = closeWardrobe;
+
+addEventListener('keydown', (e) => {
+  if (dressing && e.key === 'Escape') closeWardrobe();
+});
+
+/* nothing done in here reaches the scene behind it */
+for (const type of ['pointerdown', 'wheel'])
+  byId('wardrobe').addEventListener(type, (e) => e.stopPropagation(), { passive: true });

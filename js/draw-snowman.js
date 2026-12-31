@@ -20,7 +20,7 @@ const grainPattern = ctx.createPattern(grainTile, 'repeat');
 
 grainPattern.setTransform(new DOMMatrix().scale(0.5));
 
-const traceBall = (r, s, n = 30) => {
+const traceBall = (r, s, n = 64) => {
   ctx.beginPath();
   for (let i = 0; i <= n; i++) {
     const a = (i / n) * TAU,
@@ -35,7 +35,7 @@ const traceBall = (r, s, n = 30) => {
   ctx.closePath();
 };
 
-function drawBall(b, next) {
+function drawBall(b, next, color = SNOW_COLOR) {
   const k = b.sq * Math.exp(-9 * b.st) * Math.cos(24 * b.st);
   ctx.save();
   ctx.translate(b.x, b.y + b.r * k);
@@ -46,7 +46,7 @@ function drawBall(b, next) {
   ctx.restore();
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = SNOW_COLOR;
+  ctx.fillStyle = color;
   ctx.fillRect(-30, -30, 60, 60);
   ctx.save();
   ctx.rotate(b.rot);
@@ -78,10 +78,11 @@ function drawBall(b, next) {
   ctx.restore();
 }
 
-function drawArm(b, s, k, t, turn) {
+function drawArm(b, s, k, t, turn, greet) {
   if (k <= 0) return;
   const r = b.r,
-    wave = Math.sin(t * 1.3 + s) * 0.04;
+    hello = greet?.side === s ? greet.ease * (0.15 + 0.35 * Math.sin(greet.t * TAU * 3.5)) : 0,
+    wave = Math.sin(t * 1.3 + s) * 0.04 - hello;
   ctx.save();
   ctx.translate(b.x, b.y);
   ctx.rotate(turn);
@@ -108,6 +109,7 @@ function drawTwig(r) {
   ctx.moveTo(r * 0.5, -r * 0.2);
   ctx.lineTo(r * 0.78, -r * 0.34);
   ctx.stroke();
+  if (wornLook('extra')?.id === 'mittens') drawMitten(r);
 }
 
 function drawNose(r, f, e) {
@@ -136,11 +138,12 @@ function drawNose(r, f, e) {
 }
 
 function drawScarf(r, t) {
-  const sw = Math.sin(t * 1.5) * 0.03 + wind * 0.05;
+  const sw = Math.sin(t * 1.5) * 0.03 + wind * 0.05,
+    look = wornLook('scarf');
   ctx.save();
   ctx.translate(r * 0.42, r * 0.1);
   ctx.rotate(-0.14 + sw);
-  ctx.fillStyle = SCARF_SHADE;
+  ctx.fillStyle = look?.shade ?? SCARF_SHADE;
   ctx.beginPath();
   ctx.moveTo(-r * 0.24, 0);
   ctx.lineTo(r * 0.24, 0);
@@ -148,12 +151,13 @@ function drawScarf(r, t) {
   ctx.quadraticCurveTo(0, r * 1.2, -r * 0.23, r * 1.13);
   ctx.closePath();
   ctx.fill();
+  markScarf(look, r, true);
   ctx.restore();
   ctx.fillStyle = '#00000018';
   ctx.beginPath();
   ctx.ellipse(0, r * 0.3, r * 0.78, r * 0.14, 0, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = SCARF_COLOR;
+  ctx.fillStyle = look?.color ?? SCARF_COLOR;
   ctx.beginPath();
   ctx.moveTo(-r * 0.86, -r * 0.27);
   ctx.quadraticCurveTo(0, -r * 0.05, r * 0.85, -r * 0.3);
@@ -161,6 +165,7 @@ function drawScarf(r, t) {
   ctx.quadraticCurveTo(0, r * 0.44, -r * 0.86, r * 0.22);
   ctx.quadraticCurveTo(-r * 0.93, 0, -r * 0.86, -r * 0.27);
   ctx.fill();
+  markScarf(look, r);
 }
 
 function drawSnowman(b, t) {
@@ -170,37 +175,70 @@ function drawSnowman(b, t) {
     r = top.r,
     k = n > 1 ? easeOutBack((top.age - 0.28) / 0.3) : 0,
     body = c[n - 2],
-    turn = b.tilt?.angle ?? 0;
+    turn = b.tilt?.angle ?? 0,
+    color = n > 1 ? wornLook('snow')?.color : undefined,
+    extra = wornLook('extra')?.id,
+    greet = motionOf(top, 'wave'),
+    nod = motionOf(top, 'nod'),
+    dip = nod ? nod.ease * Math.sin(nod.t * TAU) ** 2 : 0;
   if (n > 1) {
-    drawArm(body, -1, k, t, turn);
-    drawArm(body, 1, k, t, turn);
+    drawArm(body, -1, k, t, turn, greet);
+    drawArm(body, 1, k, t, turn, greet);
   }
-  c.forEach((a, i) => drawBall(a, i < n - 1));
+  c.forEach((a, i) => {
+    ctx.save();
+    if (a === top) ctx.translate(0, dip * r * 0.14);
+    drawBall(a, i < n - 1, color);
+    ctx.restore();
+  });
   if (n < 2 || k <= 0) return;
-  if (n > 2) {
+  if (extra === 'buttons') {
+    ctx.save();
+    ctx.translate(body.x, body.y);
+    ctx.rotate(turn);
+    ctx.scale(k, k);
+    drawButtons(body.r);
+    ctx.restore();
+  }
+  if (n > 2 || extra === 'bell') {
     ctx.save();
     ctx.translate(top.x, top.y);
     ctx.rotate(turn);
     ctx.translate(0, r * 0.93);
     ctx.scale(k, k);
-    drawScarf(r, t);
+    if (n > 2) drawScarf(r, t);
+    if (extra === 'bell') drawBell(r);
     ctx.restore();
   }
   const f = top.fx,
     e = top.fy,
-    blink = (t * 0.8 + top.s[0]) % 4.2 < 0.1;
+    blink = (t * 0.8 + top.s[0]) % 4.2 < 0.1,
+    wink = motionOf(top, 'wink')?.side;
   ctx.save();
-  ctx.translate(top.x, top.y);
+  ctx.translate(top.x, top.y + dip * r * 0.14);
   ctx.rotate(turn);
-  ctx.translate(f * r * 0.17, -r * 0.12 + e * r * 0.12);
+  ctx.save();
+  ctx.translate(f * r * 0.17, -r * 0.12 + e * r * 0.12 + dip * r * 0.2);
   ctx.fillStyle = '#333';
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.ellipse(s * r * 0.31, -r * 0.13, r * 0.105 * k, (blink ? 0.025 : 0.115) * r * k, 0, 0, TAU);
+    ctx.ellipse(
+      s * r * 0.31,
+      -r * 0.13,
+      r * 0.105 * k,
+      (blink || wink === s ? 0.025 : 0.115) * r * k,
+      0,
+      0,
+      TAU,
+    );
     ctx.fill();
   }
   ctx.translate(f * r * 0.12, r * 0.16);
   ctx.scale(k, k);
   drawNose(r, f, e);
+  ctx.restore();
+  ctx.translate(f * r * 0.05, dip * r * 0.08);
+  ctx.scale(k, k);
+  wornLook('hat')?.draw(r);
   ctx.restore();
 }

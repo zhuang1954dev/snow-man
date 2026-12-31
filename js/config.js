@@ -1,8 +1,10 @@
 /* 設定與常數、共用小工具 */
 const byId = (i) => document.getElementById(i),
   canvas = byId('c'),
-  ctx = canvas.getContext('2d'),
   statusText = byId('msg');
+
+/* what is being drawn on: the scene, or for a moment a thumbnail in the wardrobe */
+let ctx = canvas.getContext('2d');
 
 const COLUMN_WIDTH = 2,
   MAX_RADIUS = 20,

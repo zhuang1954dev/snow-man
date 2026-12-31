@@ -78,13 +78,13 @@ button:focus-visible {
 button[aria-pressed="false"] {
   opacity: 0.3;
 }
-/* all seven buttons fit side by side on a narrow phone */
-@media (max-width: 379px) {
+/* all eight buttons fit side by side on a narrow phone */
+@media (max-width: 419px) {
   main {
     padding-inline: 8px;
   }
   button {
-    width: min(44px, calc((100vw - 30px) / 7));
+    width: min(44px, calc((100vw - 32px) / 8));
     min-width: 0;
     padding: 0;
     margin-left: 2px;
@@ -131,6 +131,122 @@ svg {
 }
 #ranking-panel [hidden],
 #ranking-panel[hidden] {
+  display: none;
+}
+/* the wardrobe fills the screen; its snowman is drawn on the canvas behind it */
+#wardrobe {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: "title close" 44px "stage stage" 1fr "closet closet" auto / 1fr 44px;
+  padding: 8px 16px 16px;
+}
+#wardrobe[hidden] {
+  display: none;
+}
+#wardrobe h2 {
+  grid-area: title;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 44px;
+}
+#wardrobe button {
+  margin: 0;
+}
+#wardrobe-close {
+  grid-area: close;
+}
+#stage {
+  grid-area: stage;
+  min-height: 0;
+}
+#closet {
+  grid-area: closet;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: 20px;
+  background: #ffffff12;
+}
+#look-tabs,
+#look-items {
+  display: grid;
+  gap: 6px;
+}
+#look-tabs {
+  grid-template-columns: repeat(5, 1fr);
+  margin-bottom: 10px;
+}
+#look-tabs button {
+  width: auto;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  color: var(--soft);
+}
+#look-tabs button[aria-selected="true"] {
+  background: #ffffff1f;
+  color: #fff;
+}
+#look-items {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+#look-items button {
+  flex-direction: column;
+  gap: 2px;
+  width: auto;
+  min-width: 0;
+  height: 124px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: #00000040;
+  font-size: 13px;
+  opacity: 1;
+}
+#look-items button[aria-pressed="true"] {
+  border-color: #e8a33d;
+  background: #e8a33d26;
+}
+#look-items button:disabled {
+  color: var(--soft);
+  cursor: default;
+}
+#look-items canvas {
+  position: static;
+  z-index: auto;
+  width: 84px;
+  height: 84px;
+}
+/* side by side when there is more width than height */
+@media (orientation: landscape) {
+  #wardrobe {
+    grid-template: "title closet close" 44px "stage closet ." 1fr / 1fr minmax(0, 380px) 44px;
+    column-gap: 12px;
+  }
+  #closet {
+    align-self: center;
+  }
+}
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #191919d9;
+  color: #fff;
+  font-size: 14px;
+  pointer-events: none;
+}
+#toast[hidden] {
   display: none;
 }
 canvas {

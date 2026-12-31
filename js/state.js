@@ -26,6 +26,7 @@ let snowing = !reducedMotion,
   unbreakable = false,
   hammering = false,
   expanded = false, /* whether the buttons that fold away are out */
+  dressing = false, /* whether the wardrobe is open; the game waits meanwhile, and it is never saved */
   ranking = false, /* whether the record panel is open */
   look = {
     x: 0,
