@@ -183,7 +183,7 @@ bindSwitch('wind', () => {
 
 bindSwitch('looks', () => {
   dressing = !dressing;
-  showLooks();
+  showWardrobe();
   return dressing;
 });
 

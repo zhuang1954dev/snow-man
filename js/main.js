@@ -3,8 +3,11 @@ function frame(ms) {
   let dt = clamp((ms - last) / 1000, 0.001, 0.05);
   last = ms;
   const n = Math.ceil(dt * 120 - 0.05);
-  for (let i = 0; i < n; i++) update(dt / n, ms / 1000);
-  render(ms / 1000);
+  if (dressing) drawWardrobe(dt, ms / 1000);
+  else {
+    for (let i = 0; i < n; i++) update(dt / n, ms / 1000);
+    render(ms / 1000);
+  }
   requestAnimationFrame(frame);
 }
 
@@ -64,7 +67,6 @@ function start(d) {
   }
   /* after the scene, since an older snowman in it may still set the record */
   loadLooks();
-  showLooks();
   startAutosave();
   requestAnimationFrame((t) => {
     last = t;

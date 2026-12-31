@@ -20,7 +20,7 @@ const grainPattern = ctx.createPattern(grainTile, 'repeat');
 
 grainPattern.setTransform(new DOMMatrix().scale(0.5));
 
-const traceBall = (r, s, n = 30) => {
+const traceBall = (r, s, n = 64) => {
   ctx.beginPath();
   for (let i = 0; i <= n; i++) {
     const a = (i / n) * TAU,

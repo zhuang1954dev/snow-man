@@ -62,7 +62,6 @@ function unlockLooks(c) {
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (toast.hidden = true), 4500);
-  showLooks();
   return `${text}。`;
 }
 
@@ -86,38 +85,6 @@ function toggleLook(look) {
     worn.push(look.id);
   }
   saveLooks();
-  showLooks();
-}
-
-const lookButtons = new Map();
-
-function buildLooksPanel() {
-  for (const [kind, title] of Object.entries(LOOK_KINDS)) {
-    const row = document.createElement('div'),
-      label = document.createElement('span');
-    label.textContent = title;
-    row.append(label);
-    for (const look of LOOKS.filter((l) => l.kind === kind)) {
-      const b = document.createElement('button');
-      b.onclick = () => toggleLook(look);
-      lookButtons.set(look, b);
-      row.append(b);
-    }
-    byId('looks-panel').append(row);
-  }
-}
-
-function showLooks() {
-  byId('looks-panel').hidden = !dressing;
-  const open = unlockedLooks();
-  for (const [look, b] of lookButtons) {
-    const known = open.includes(look);
-    b.disabled = !known;
-    b.textContent = known ? look.name : '？';
-    if (known) b.removeAttribute('aria-label');
-    else b.setAttribute('aria-label', '尚未解鎖');
-    b.setAttribute('aria-pressed', worn.includes(look.id));
-  }
 }
 
 /* every so often a snowman makes one of the chosen motions by itself; it never affects balance */
@@ -263,7 +230,3 @@ function markScarf(look, r, hanging) {
   }
   ctx.restore();
 }
-
-buildLooksPanel();
-
-byId('looks-panel').addEventListener('pointerdown', (e) => e.stopPropagation());
