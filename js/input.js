@@ -119,6 +119,19 @@ addEventListener(
   },
 );
 
+/* iPhones may still zoom on a double tap; buttons are left out so quick taps on them all count */
+let lastTap = -Infinity;
+addEventListener(
+  'touchend',
+  (e) => {
+    if (e.timeStamp - lastTap < 500 && !e.target.closest('button:enabled')) e.preventDefault();
+    lastTap = e.timeStamp;
+  },
+  {
+    passive: false,
+  },
+);
+
 addEventListener('wheel', (e) => {
   if (!held) moveCamera(cameraY - e.deltaY);
 });
