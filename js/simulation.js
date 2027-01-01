@@ -19,6 +19,7 @@ function update(dt, t) {
   driftFromCrests(dt);
   updateSpecks(dt, t);
   updateSurprise(dt);
+  updateBarn(dt);
 }
 
 function updateFlakes(dt, t) {

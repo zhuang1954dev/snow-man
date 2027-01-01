@@ -170,6 +170,8 @@ function drawBackground(t, down) {
   if (!backdrop || Math.abs(frost - paintedFrost) > 0.03 || spooky() !== paintedSpooky)
     paintBackdrop();
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  /* inside the barn the sky and the hills only show through its windows */
+  if (inBarn()) return drawBarn(t, down);
   drawSky(t);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(backdrop, 0, Math.round(down * pixelRatio));
@@ -187,7 +189,7 @@ function render(t) {
   drawSurprise();
   drawWindLines();
   ctx.fillStyle = '#b9b9b7';
-  for (const f of flakes) if (!f.off) drawChip(f, f.r, f.a);
+  for (const f of flakes) if (!f.off && !inBarn()) drawChip(f, f.r, f.a);
   ctx.globalAlpha = 1;
   ctx.translate(0, cameraY);
   const roots = balls.filter((b) => !b.below);
@@ -227,4 +229,5 @@ function render(t) {
   ctx.fillStyle = groundFill();
   for (const p of specks) drawChip(p, p.r, p.a * Math.min(1, p.t * 2.5));
   ctx.globalAlpha = 1;
+  if (inBarn()) drawBarnNight(t);
 }
