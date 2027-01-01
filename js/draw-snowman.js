@@ -230,7 +230,9 @@ function drawSnowman(b, t) {
     k = n > 1 ? easeOutBack((top.age - 0.28) / 0.3) : 0,
     body = c[n - 2],
     turn = b.tilt?.angle ?? 0,
-    theme = n > 1 ? wornLook('theme') : undefined,
+    dressed = wornLook('theme'),
+    /* a lone ball is still snow, except with the chick theme: it is a chick already */
+    theme = n > 1 || dressed?.front ? dressed : undefined,
     extra = wornLook('extra'),
     greet = motionOf(top, 'wave'),
     nod = motionOf(top, 'nod'),
@@ -256,7 +258,7 @@ function drawSnowman(b, t) {
     }
     drawBall(a, i < n - 1, theme, () => {
       theme.front(a, t, turn, greet ? greet.ease * 0.6 : 0, a === top);
-      if (a === top) return;
+      if (a === top && n > 1) return;
       ctx.translate(0, -a.r * 0.06);
       theme.face(a.r, () => (t * 0.8 + a.s[0]) % 4.2 < 0.1);
     });
