@@ -112,6 +112,8 @@ function switchScene() {
   falls = [];
   lumps = [];
   specks = [];
+  /* a surprise that darkened the barn takes its night with it */
+  if (surprise?.kind.night) barnState = null;
   surprise = null;
   morph = null;
   litter = [];

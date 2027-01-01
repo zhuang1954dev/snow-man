@@ -230,4 +230,6 @@ function render(t) {
   for (const p of specks) drawChip(p, p.r, p.a * Math.min(1, p.t * 2.5));
   ctx.globalAlpha = 1;
   if (inBarn()) drawBarnNight(t);
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  drawSurprise(true);
 }

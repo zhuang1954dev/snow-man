@@ -1,4 +1,4 @@
-/* 彩蛋：雪人疊到 10 顆，之後每多 5 顆，夜空播放一段 */
+/* 彩蛋：雪人疊到 10 顆，之後每多 5 顆，夜空播放一段；小雞主題換成穀倉版本 */
 const SURPRISES = [
   { name: '流星', seconds: 5, make: makeStars, draw: drawStars },
   { name: '極光', seconds: 6, make: () => null, draw: drawAurora },
@@ -16,9 +16,10 @@ function celebrateHeight(root, n) {
   const count = surprisesAt(n);
   if (!endless || count <= root.surprises) return '';
   root.surprises = count;
-  const kind = SURPRISES[(count - 1) % SURPRISES.length];
+  const set = inBarn() ? BARN_SURPRISES : SURPRISES,
+    kind = set[(count - 1) % set.length];
   surprise = { kind, t: 0, parts: kind.make() };
-  return `夜空出現了${kind.name}。`;
+  return `${inBarn() ? '穀倉裡' : '夜空'}出現了${kind.name}。`;
 }
 
 function updateSurprise(dt) {
@@ -27,9 +28,12 @@ function updateSurprise(dt) {
   if (surprise.t >= surprise.kind.seconds) surprise = null;
 }
 
-/* drawn on the sky itself, so it stays in view however far the camera has moved up */
-function drawSurprise() {
-  if (!surprise) return;
+/* drawn on the sky itself, so it stays in view however far the camera has moved up.
+   The night ones go over the darkness, the rest behind the snowmen */
+function drawSurprise(night = false) {
+  /* one that belongs to another theme than the worn one is not shown */
+  if (!surprise || !!surprise.kind.night !== night) return;
+  if (BARN_SURPRISES.includes(surprise.kind) !== inBarn()) return;
   const { kind, t, parts } = surprise,
     fade = smoothstep(t / 0.6) * smoothstep((kind.seconds - t) / 0.9);
   ctx.save();
