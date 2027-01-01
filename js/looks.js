@@ -291,7 +291,8 @@ function updateMotions(dt) {
       if (b.motion.t >= 1) b.motion = null;
       continue;
     }
-    if (!motions.length || !b.below || ballAbove(b)) continue;
+    /* a lone ball only has something to move when it is a chick */
+    if (!motions.length || (!b.below && !wornLook('theme')?.front) || ballAbove(b)) continue;
     b.rest = (b.rest ?? randomBetween(1, 5)) - dt;
     if (b.rest > 0) continue;
     b.rest = randomBetween(5, 16);
