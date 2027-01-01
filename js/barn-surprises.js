@@ -3,7 +3,7 @@
 const BARN_SURPRISES = [
   { name: '孵蛋接力', seconds: 7.8, make: makeClutch, draw: drawClutch },
   { name: '小雞走繩', seconds: 6, make: () => null, draw: drawTightrope },
-  { name: '公雞報曉', seconds: 6, make: () => null, draw: drawRooster },
+  { name: '公雞報曉', seconds: 8, make: makeHenWalk, draw: drawRooster },
   { name: '母雞帶小雞經過', seconds: 8, make: makeHenWalk, draw: drawHenWalk },
   { name: '關燈與螢火蟲', seconds: 7, make: darkenBarn, draw: drawFireflies, night: true },
 ];
@@ -288,19 +288,28 @@ function drawTightrope(t, fade, _, seconds) {
 
 /* --- 公雞報曉 --- */
 
-/* it hops up onto its perch and crows, and the morning light sweeps across */
-function drawRooster(t, fade, _, seconds) {
+/* it walks in along a beam, stops and crows, and the morning light sweeps across */
+const ROOSTER_WALK = 3,
+  ROOSTER_CROW = 3.3;
+
+function drawRooster(t, fade, parts) {
   const w = viewWidth,
-    p = t / seconds,
-    x = w * 0.3,
-    y = viewHeight * 0.38,
-    hop = clamp(p * 4, 0, 1),
-    cy = y + (1 - hop) * 90 - Math.sin(hop * Math.PI) * 40,
-    crow = p > 0.35;
+    p = clamp(t / ROOSTER_WALK, 0, 1),
+    /* from wholly off the side to its spot */
+    x = -70 + p * (w * 0.3 + 70),
+    beam = beamFor(parts, 0.45),
+    y = beam - 31,
+    step = p < 1 ? Math.sin(t * 7) : 0,
+    crow = t > ROOSTER_CROW;
   ctx.lineCap = ctx.lineJoin = 'round';
+  if (parts.dir < 0) {
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+  }
   if (crow) {
-    ctx.globalAlpha = fade * Math.min(0.35, p - 0.35);
-    const sweep = clamp((p - 0.35) * 1.8, 0, 1) * w * 1.5;
+    const since = t - ROOSTER_CROW,
+      sweep = clamp(since * 0.3, 0, 1) * w * 1.5;
+    ctx.globalAlpha = fade * Math.min(0.35, since / 3);
     fillPoly(
       '#ffdf8a',
       [x, y - 60],
@@ -310,12 +319,13 @@ function drawRooster(t, fade, _, seconds) {
     );
   }
   ctx.globalAlpha = fade;
-  fillRectWith(x - 34, y + 30, 74, 9, '#5a3d23');
-  ctx.translate(x, cy);
-  for (const s of [-4, 10]) {
-    strokeLine('#e9a93a', 3.5, [s, 14], [s, 30]);
-    strokeLine('#e9a93a', 2.5, [s - 6, 31], [s, 28], [s + 7, 31]);
-  }
+  ctx.translate(x, y);
+  /* the legs are drawn down to the beam, 31 below the middle of the body */
+  ctx.save();
+  ctx.translate(0, 31);
+  drawHenLegs([-4, 10], -17 - Math.abs(step) * 3, step, 7);
+  ctx.restore();
+  ctx.translate(0, -Math.abs(step) * 3);
   /* long curved tail feathers */
   paintShape('M-14 -6 C-30 -62 -66 -50 -62 4 C-52 -30 -36 -30 -12 8 Z', '#1f4d48');
   paintShape('M-16 0 C-40 -40 -70 -22 -56 24 C-52 -6 -36 -10 -14 14 Z', '#2f6b5c');
@@ -349,7 +359,7 @@ function drawRooster(t, fade, _, seconds) {
 
 /* --- 母雞帶小雞經過 --- */
 
-/* either way, as the wind does */
+/* for those who walk in: either way, as the wind does */
 function makeHenWalk() {
   return { dir: Math.random() < 0.5 ? -1 : 1 };
 }
