@@ -230,7 +230,9 @@ function drawSnowman(b, t) {
     k = n > 1 ? easeOutBack((top.age - 0.28) / 0.3) : 0,
     body = c[n - 2],
     turn = b.tilt?.angle ?? 0,
-    theme = n > 1 ? wornLook('theme') : undefined,
+    dressed = wornLook('theme'),
+    /* a lone ball is still snow, except with the chick theme: it is a chick already */
+    theme = n > 1 || dressed?.front ? dressed : undefined,
     extra = wornLook('extra'),
     greet = motionOf(top, 'wave'),
     nod = motionOf(top, 'nod'),
@@ -244,6 +246,10 @@ function drawSnowman(b, t) {
     drawArm(body, 1, k, t, turn, greet);
   }
   c.forEach((a, i) => {
+    /* a lone chick tumbles as it rolls and falls; stacked ones stand as drawn, and start from
+       there when they come loose */
+    if (theme?.front && n > 1) a.rot = turn;
+    const angle = n > 1 ? turn : a.rot;
     ctx.save();
     if (a === top) {
       ctx.translate(reel, dip * r * 0.14);
@@ -255,8 +261,9 @@ function drawSnowman(b, t) {
       }
     }
     drawBall(a, i < n - 1, theme, () => {
-      theme.front(a, t, turn, greet ? greet.ease * 0.6 : 0, a === top);
-      if (a === top) return;
+      theme.front(a, t, angle, greet ? greet.ease * 0.6 : 0, a === top);
+      if (a === top && n > 1) return;
+      if (n < 2) ctx.rotate(angle);
       ctx.translate(0, -a.r * 0.06);
       theme.face(a.r, () => (t * 0.8 + a.s[0]) % 4.2 < 0.1);
     });
