@@ -14,6 +14,12 @@ const LEAVES = [
 
 const TWIG = { size: [11, 15], colors: [TWIG_COLOR], draw: drawLooseTwig };
 
+/* the grain dust of the barn, carried and set down the way leaves are */
+const GRAIN = { size: [5, 7], colors: ['#f0c75a', '#f7e3a6'], draw: drawGrain };
+
+/* leaves and twigs only get into the barn through an open window */
+const shutOut = (kind) => kind !== GRAIN && inBarn() && !barnState?.open;
+
 const nextGustWait = () => randomBetween(20, 40),
   pickOne = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -74,17 +80,21 @@ function startGust(kind = pickOne(GUST_KINDS)) {
       });
     }
   /* a whirlwind without anything in it would hardly show */
-  if (kind === 'whirl' || Math.random() < LITTER_CHANCE) addLitter(gust);
+  const carries = () => kind === 'whirl' || Math.random() < LITTER_CHANCE;
+  if (carries()) addLitter(gust);
+  if (inBarn() && carries()) addLitter(gust, true);
 }
 
 /* leaves come several at a time and in mixed kinds, twigs only one or two */
-function addLitter(g) {
-  const twigs = Math.random() < 0.4,
+function addLitter(g, grain = false) {
+  const twigs = !grain && Math.random() < 0.4,
     whirling = g.kind === 'whirl',
     n = twigs ? 1 + Math.round(Math.random()) : (whirling ? 7 : 4) + Math.floor(Math.random() * 5);
   for (let i = 0; i < n; i++) {
-    const kind = twigs ? TWIG : pickOne(LEAVES),
+    const kind = grain ? GRAIN : twigs ? TWIG : pickOne(LEAVES),
       lands = Math.random() < 0.45;
+    /* what rides a whirlwind is there from the start */
+    if (whirling && shutOut(kind)) continue;
     litter.push({
       g,
       kind,
@@ -157,6 +167,10 @@ function updateLitter(p, dt) {
     if (p.wait > 0) return;
     if (Math.abs(headingOf(p.g)) < 0.9) {
       p.wait = 0.05;
+      return;
+    }
+    if (shutOut(p.kind)) {
+      p.fade = 0;
       return;
     }
     launchLitter(p);
@@ -386,6 +400,16 @@ function drawPineNeedles(r, color) {
   ctx.quadraticCurveTo(0, r * 0.08, r, r * 0.28);
   ctx.stroke();
   drawStem(-r, 0, -r * 0.75, 0, TWIG_COLOR);
+}
+
+function drawGrain(r, color) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = CHICK_INK;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r, r * 0.43, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
 }
 
 function drawLooseTwig(r, color) {
