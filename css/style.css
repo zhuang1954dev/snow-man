@@ -234,6 +234,11 @@ svg {
   border-color: #e8a33d;
   background: #e8a33d26;
 }
+/* the locked look whose hint shows, told apart from the orange of a worn one */
+#look-items button.locked[aria-pressed="true"] {
+  border-color: #fff;
+  background: #ffffff1f;
+}
 #look-items button.locked,
 #look-items button:disabled {
   color: var(--soft);
