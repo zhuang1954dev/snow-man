@@ -258,6 +258,8 @@ function bounceOffSnowman(a, c) {
     ny /= l;
     a.x = q.x + nx * reach;
     a.y = q.y + ny * reach;
+    /* and is never squeezed down into the ground */
+    if (isOverGround(a.x)) a.y = Math.min(a.y, restingY(a));
     const into = a.vx * nx + a.vy * ny;
     if (into < 0) {
       a.vx -= into * 1.3 * nx;
@@ -274,6 +276,8 @@ function collideBalls() {
     for (const b of R) {
       if (!carrying.has(a) && !carrying.has(b) && Math.abs(a.x - b.x) > a.r + b.r) continue;
       if (a === b || a.tilt || b.tilt || !balls.includes(a) || !balls.includes(b)) continue;
+      /* a ball set down against a standing snowman stays where it was put */
+      if ((a.placed && ballAbove(b) && !b.from) || (b.placed && ballAbove(a) && !a.from)) continue;
       const cb = Math.abs(a.x - b.x) < 160 ? wholeStack(b) : [b];
       if (endless && !ballAbove(a) && a.from === b && cb.length > 1) bounceOffSnowman(a, cb);
       else if (!ballAbove(a) && cb.length > 1 && a.from !== b) {

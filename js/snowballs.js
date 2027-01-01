@@ -19,6 +19,7 @@ const createBall = (x, y, r) => ({
   from: null, /* the stack this ball is falling off */
   toss: null, /* a whole snowman in the air: its balls, how high it got, how long it has landed */
   fly: false,
+  placed: false, /* set down by hand, so it may stay overlapping a snowman */
   sq: 0,
   st: 9,
   age: 0,
