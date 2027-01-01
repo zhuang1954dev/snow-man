@@ -139,7 +139,12 @@ function showItems() {
       if (!open.includes(look)) {
         b.className = 'locked';
         b.setAttribute('aria-label', '尚未解鎖，顯示提示');
-        b.onclick = () => (byId('look-hint').textContent = hintOf(look));
+        b.onclick = () => {
+          /* marked like a worn look, so the hint is seen to belong to it */
+          for (const other of byId('look-items').querySelectorAll('.locked'))
+            other.setAttribute('aria-pressed', other === b);
+          byId('look-hint').textContent = hintOf(look);
+        };
         b.innerHTML =
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></svg><span>？</span>';
         return b;
