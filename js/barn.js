@@ -40,8 +40,10 @@ function updateBarn(dt) {
     dark: null /* seconds into the dark, or null while the lights are on */,
     lasts: randomBetween(...LIT_SECONDS),
     lit: 0,
+    visits: newVisits(),
   };
   const s = barnState;
+  updateVisits(s.visits, dt);
   s.window -= dt;
   if (s.window <= 0) {
     s.open = !s.open;
@@ -81,10 +83,10 @@ const fillRectWith = (x, y, w, h, color) => {
   ctx.fillRect(x, y, w, h);
 };
 
-const fillOval = (x, y, rx, ry, color, from = 0) => {
+const fillOval = (x, y, rx, ry, color, from = 0, tilt = 0) => {
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, from, TAU);
+  ctx.ellipse(x, y, rx, ry, tilt, from, TAU);
   ctx.fill();
 };
 
@@ -243,6 +245,7 @@ function drawOutdoors(t, down, pane) {
   drawSky(t);
   ctx.globalAlpha = 1;
   ctx.drawImage(backdrop, 0, down, viewWidth, viewHeight);
+  drawPaneCloud(pane);
   ctx.restore();
 }
 
@@ -340,10 +343,17 @@ function drawBeam(space, y, rope) {
   drawHay(w * (1 - rope), y, 26);
 }
 
-/* a lantern hung under a beam at y */
+/* a lantern hung under a beam at y; now and then they all swing and their flames flicker */
 function drawLantern(x, y, lit) {
+  const v = visitOf('lamps'),
+    swing = v ? Math.sin(v.at * 2.4) * 0.3 * v.show : 0,
+    flicker = v ? (0.5 + 0.5 * Math.sin(v.at * 23) * Math.sin(v.at * 9.7)) * v.show : 0;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(swing);
+  ctx.translate(-x, -y);
   if (lit) {
-    const g = ctx.createRadialGradient(x, y + 34, 0, x, y + 34, 62);
+    const g = ctx.createRadialGradient(x, y + 34, 0, x, y + 34, 62 * (1 - 0.35 * flicker));
     g.addColorStop(0, '#ffc86666');
     g.addColorStop(1, '#ffc86600');
     ctx.fillStyle = g;
@@ -354,6 +364,7 @@ function drawLantern(x, y, lit) {
   fillRectWith(x - 7, y + 25, 14, 18, lit ? '#ffd27a' : '#5c5140');
   fillRectWith(x - 1, y + 25, 2, 18, '#2f3032');
   fillRectWith(x - 9, y + 43, 18, 4, '#2f3032');
+  ctx.restore();
 }
 
 const barnSections = (floor) => [
@@ -438,6 +449,8 @@ function drawBarn(t, down) {
     for (const [h, rope] of BARN_BEAMS) drawBeam(space, floor - h - n * BARN_SECTION, rope);
   for (const l of barnLamps(floor)) drawLantern(l.x, l.y, l.lit);
   drawBarnFloor(space, floor);
+  for (let n = first; n <= last; n++) drawBarnDwellers(t, (h) => floor - h - n * BARN_SECTION);
+  drawBarnMotes(t);
   ctx.restore();
 }
 
@@ -468,6 +481,7 @@ function drawBarnNight(t) {
   }
   ctx.globalAlpha = k;
   for (const l of barnLamps(floor)) if (l.lit) drawLantern(l.x, l.y, true);
+  for (let n = first; n <= last; n++) drawBarnEyes((h) => floor - h - n * BARN_SECTION);
   ctx.globalAlpha = 1;
   if (dark > 2 && dark < barnState.lasts - 2) {
     const shut = Math.sin(t * 5) > 0.75;
