@@ -38,13 +38,20 @@ const LINE={zig:'M-16 -17 L-12 -11 L-9 -21 L-3 -13 L1 -19 L6 -11 L11 -22 L13 -14
  hole:'M0 -10 L-7 -15 L-9 -23 M0 -10 L9 -18 L12 -24 M0 -10 L10 -4 M0 -10 L-2 2 L-8 5 M0 -10 L-12 -6'};
 const TOP={zig:'M-17 -17 L-12 -11 L-9 -21 L-3 -13 L1 -19 L6 -11 L11 -22 L13 -14 L17 -18 C15 -38 -15 -38 -17 -17 Z',
  slant:'M-17 -10 L-10 -12 L-8 -7 L-1 -14 L2 -12 L8 -23 L11 -20 L15 -27 C8 -40 -18 -37 -17 -10 Z'};
-const eggs=[[-23,-22,'slant','B',0,-6,3],[25,-23,'zig','A',1,7,0],[-46,2,'hole','B',0,-12,4],[45,0,'zig','B',1,9,2],[0,4,'slant','A',1,-3,1]];
+const eggs=[[-10,-22,'slant','B',0,-31,3,.86],[27,-15,'zig','A',1,34,0,.98],[-39,0,'hole','B',0,-58,4,.8],[40,3,'zig','B',1,16,2,.9],[-4,2,'slant','A',1,-11,1,1.06]];
+/* a woven bird nest: a dark hollow behind the eggs, a bowl of twigs in front of them */
+let seed=7; const rnd=(a,b)=>a+(seed=(seed*16807)%2147483647)/2147483647*(b-a);
+const twigs=(n,top,low)=>{let m='';for(let i=0;i<n;i++){const x=rnd(-60,60), t=1-(x/68)**2, y=rnd(top(x),low(x)), len=rnd(12,26), d=rnd(-6,6);
+ m+=S(`M${x-len/2} ${y-d/2} Q${x} ${y+rnd(2,7)} ${x+len/2} ${y+d/2}`,['#8a5a30','#a9733c','#c79452','#6b4423'][i%4],rnd(1.6,3));}return m;};
+const back=P('M-68 -2 C-66 -24 66 -24 68 -2 C66 18 -66 18 -68 -2 Z','#4a2f1a',2)+twigs(60,(x)=>-18+(x/68)**2*14,(x)=>-8+(x/68)**2*10);
+const front=P('M-68 -2 C-40 14 40 14 68 -2 C64 22 40 34 0 34 C-40 34 -64 22 -68 -2 Z','#7d5230',2.5)+twigs(150,(x)=>9-(x/68)**2*9,(x)=>30-(x/68)**2*22)
+ +S('M-72 -8 q8 4 14 10 M70 -7 q-7 3 -12 10 M-50 30 l-14 6 M48 30 l15 4','#a9733c',2.4);
 const skins=eggs.map(()=>'');
-function one([x,y,kind,col,hat,tilt,order],i,t){
+function one([x,y,kind,col,hat,tilt,order,size],i,t){
  const k=clamp((t-0.6-order*0.85)/2.2), shake=k>0&&k<.6?Math.sin(t*34+i)*7*Math.min(1,k*3):0;
  const line=clamp((k-.15)/.4), open=clamp((k-.58)/.22), up=clamp((k-.68)/.32);
  const pop=up<1?Math.sin(up*Math.PI)*5:0, cy=-10-9*up-pop;
- let g=`<g transform="translate(${x} ${y}) rotate(${tilt+shake})">`;
+ let g=`<g transform="translate(${x} ${y}) rotate(${tilt+shake}) scale(${size})">`;
  if(open===0){ g+=E(0,-14,17,22,SH,2)+skins[i]+crack(LINE[kind],line)+'</g>'; return g; }
  if(kind==='hole'){
   g+=E(0,-14,17,22,SH,2)+`<g transform="translate(0 -10) scale(${.35+.65*open}) translate(0 10)">${cup.hole(up>0?V[col]:'').replace(E(0,-9,17,21,SH,2),'').replace(P('M12 8 L20 5 L19 13 Z',SH,1.5),'')}</g>`+skins[i];
@@ -59,9 +66,9 @@ function one([x,y,kind,col,hat,tilt,order],i,t){
  return g+'</g>';
 }
 const frame=(t)=>{
- let g=E(0,6,70,15,'#b39447');
+ let g=back;
  for(const i of [0,1,2,3,4]) g+=one(eggs[i],i,t);
- for(let k=-5;k<=5;k++) g+=S(`M${k*12-11} ${18+(k%2)*2} L${k*12+11} ${23-(k%2)*3}`,'#d9bb6a',2);
+ g+=front;
  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440"><svg width="640" height="440" viewBox="100 380 190 130"><image href="${bg}" width="390" height="844"/></svg><rect width="640" height="440" fill="#1d140d55"/><g transform="translate(320 300) scale(4)">${g}</g></svg>`;
 };
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:640,height:440}});await p.setContent('<body style="margin:0">');
