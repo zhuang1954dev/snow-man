@@ -12,7 +12,21 @@ const VISIT_WAIT = [20, 40],
     clouds: [4, 6],
     dust: [4, 6],
     straw: [4, 6],
-  };
+    fireflies: [6, 6],
+  },
+  /* swallows only come by day and fireflies only by night */
+  DAY_ONLY = { swallows: true, fireflies: false },
+  /* whoever comes at the change of day stays this long */
+  GUEST_STAY = [8, 15],
+  ROOSTER_WALK = 3,
+  OWL_FLIGHT = 2;
+
+/* the owl when night falls and the rooster when day breaks; either side */
+const newGuest = () => ({
+  at: 0,
+  stay: randomBetween(...GUEST_STAY),
+  dir: Math.random() < 0.5 ? -1 : 1,
+});
 
 const newVisits = () =>
   Object.fromEntries(
@@ -22,8 +36,10 @@ const newVisits = () =>
     ]),
   );
 
-function updateVisits(visits, dt) {
+function updateVisits(visits, dt, day) {
   for (const [name, v] of Object.entries(visits)) {
+    /* the wait of a day or night animal only runs during its own hours */
+    if (!v.lasts && name in DAY_ONLY && DAY_ONLY[name] !== day) continue;
     if (v.lasts) {
       v.at += dt;
       if (v.at < v.lasts) continue;
@@ -112,6 +128,116 @@ function drawOwl(x, y) {
   fillPoly('#d9923a', [x + turn - 3, y - 45], [x + turn + 3, y - 45], [x + turn, y - 38]);
 }
 
+/* where the owl is now, for a perch at height y: flying in, sitting, flying off or away.
+   With reduced motion it is always night and the owl simply sits */
+function owlPlace(y) {
+  if (dressing) return null;
+  const perch = { x: owlX(), y, flying: false },
+    g = barnState?.guest;
+  if (!barnState) return perch;
+  if (barnState.day || !g) return null;
+  const into = g.at / OWL_FLIGHT,
+    out = (g.at - OWL_FLIGHT - g.stay) / OWL_FLIGHT;
+  if (into >= 1 && out <= 0) return perch;
+  if (out >= 1) return null;
+  /* k runs from 0 beyond the side of the screen to 1 on the perch */
+  const k = smoothstep(into < 1 ? into : 1 - out),
+    from = g.dir < 0 ? viewWidth + 60 : -60;
+  return { x: lerp(from, perch.x, k), y: y - (1 - k) * 110, flying: true };
+}
+
+function drawOwlWings(x, y, at) {
+  const lift = Math.sin(at * 14) * 18;
+  for (const s of [-1, 1])
+    fillPoly(
+      '#6f5238',
+      [x + s * 10, y - 34],
+      [x + s * 48, y - 40 - lift],
+      [x + s * 38, y - 26 - lift * 0.5],
+      [x + s * 12, y - 14],
+    );
+}
+
+/* the rooster walks in along a beam, crows, and walks back the way it came */
+function drawRoosterGuest() {
+  const g = !dressing && barnState?.day && barnState.guest;
+  if (!g) return;
+  const here = g.at - ROOSTER_WALK,
+    leaving = here - g.stay;
+  if (leaving >= ROOSTER_WALK) return;
+  const k = leaving > 0 ? 1 - leaving / ROOSTER_WALK : clamp(g.at / ROOSTER_WALK, 0, 1),
+    walking = here < 0 || leaving > 0;
+  ctx.save();
+  if (g.dir < 0) {
+    ctx.translate(viewWidth, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.translate(-70 + k * (viewWidth * 0.3 + 70), beamFor(g, 0.45) - 31);
+  if (leaving > 0) ctx.scale(-1, 1);
+  drawRooster(walking ? Math.sin(g.at * 7) : 0, here > 0.3 && here < 3.3);
+  ctx.restore();
+}
+
+/* around the middle of its body, facing right, its feet 31 below */
+function drawRooster(step, crow) {
+  ctx.lineCap = ctx.lineJoin = 'round';
+  /* the legs are drawn down to the beam */
+  ctx.save();
+  ctx.translate(0, 31);
+  drawHenLegs([-4, 10], -17 - Math.abs(step) * 3, step, 7);
+  ctx.restore();
+  ctx.translate(0, -Math.abs(step) * 3);
+  /* long curved tail feathers */
+  paintShape('M-14 -6 C-30 -62 -66 -50 -62 4 C-52 -30 -36 -30 -12 8 Z', '#1f4d48');
+  paintShape('M-16 0 C-40 -40 -70 -22 -56 24 C-52 -6 -36 -10 -14 14 Z', '#2f6b5c');
+  paintShape('M-16 4 C-34 -20 -54 0 -40 30 C-40 10 -30 6 -12 16 Z', '#163a3a');
+  paintShape('M-24 -2 C-22 -18 2 -10 14 -16 C34 -14 36 12 18 20 C-4 30 -24 16 -24 -2 Z', '#b4532f');
+  paintShape('M-14 2 C2 -6 18 0 14 12 C6 22 -12 16 -14 2 Z', '#8c3b25');
+  if (crow) {
+    ctx.translate(20, -23);
+    ctx.rotate(-0.28);
+    ctx.translate(-20, 20);
+  }
+  paintShape('M4 -12 C8 -34 14 -46 24 -46 C36 -44 32 -24 36 -6 L30 -10 L28 2 L22 -8 L16 2 L12 -10 Z', '#e9a93a');
+  paintShape('M16 -42 C12 -52 20 -54 21 -48 C20 -60 30 -58 28 -49 C32 -57 40 -52 34 -42 Z', '#d6423a');
+  paintOval(25, -36, 11, 11, '#e9a93a');
+  paintShape('M31 -30 C28 -20 36 -16 38 -24 L36 -31 Z', '#d6423a');
+  fillPoly('#f7d065', [34, -41], [49, crow ? -46 : -35], [35, -34]);
+  if (crow) {
+    fillPoly('#f7d065', [34, -34], [46, -31], [33, -29]);
+    strokeLine(CHICK_INK, 2, [25, -39], [31, -38]);
+    for (const [dx, dy] of [
+      [56, -52],
+      [60, -40],
+      [52, -64],
+    ])
+      strokeLine('#fff3c4', 2, [dx, dy], [dx + 9, dy - 3]);
+    return;
+  }
+  paintOval(28, -39, 3, 3, '#fff');
+  paintOval(28.6, -39, 1.9, 1.9, CHICK_INK);
+}
+
+/* one small swarm flying across together, each winking on its own */
+function drawSwarm(t) {
+  const v = visitOf('fireflies');
+  if (!v) return;
+  const x = -50 + v.u * (viewWidth + 100),
+    y = viewHeight * 0.3 - Math.sin(v.u * TAU) * 40;
+  ctx.save();
+  ctx.globalAlpha = v.show * (1 - daylight());
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4 + t * 2.2;
+    fillDot(
+      x + Math.cos(a) * (8 + (i % 3) * 11),
+      y + Math.sin(a * 1.3) * (7 + (i % 4) * 6),
+      2.4,
+      Math.sin(t * 5 + i * 1.9) > -0.5 ? '#f1ff8a' : '#6d7440',
+    );
+  }
+  ctx.restore();
+}
+
 function drawOwlEyes(x, y, color) {
   const { turn, shut } = owlPose();
   if (shut) return;
@@ -159,13 +285,17 @@ function drawBarnDwellers(t, Y) {
     mice = visitOf('mice'),
     swallows = visitOf('swallows');
   drawPulley(w * 0.34, Y(410) + 28, Y(360));
-  drawOwl(owlX(), Y(300));
+  const owl = owlPlace(Y(300));
+  if (owl?.flying) drawOwlWings(owl.x, owl.y, barnState.guest.at);
+  if (owl) drawOwl(owl.x, owl.y);
   if (cat) drawCat(catX(cat.u), Y(215), t);
   for (let i = 0; mice && i < 3; i++) {
     const v = mice.u * 1.6 - i * 0.16;
     if (v >= 0 && v <= 1)
       drawMouse(w + 30 - v * (w + 60), Y(410) - 7 - Math.abs(Math.sin(v * 40)) * 3);
   }
+  ctx.save();
+  ctx.globalAlpha = daylight();
   for (let i = 0; swallows && i < 3; i++) {
     const v = swallows.u * 1.4 - i * 0.14;
     drawSwallow(
@@ -174,6 +304,7 @@ function drawBarnDwellers(t, Y) {
       Math.sin(t * 16 + i * 2) * 11,
     );
   }
+  ctx.restore();
 }
 
 /* dust floating in the light, and bits of straw drifting down */
@@ -203,11 +334,13 @@ function drawBarnMotes(t) {
     }
   }
   ctx.restore();
+  drawSwarm(t);
 }
 
 /* in the dark the eyes of the cat and the owl shine, without any glow around them */
 function drawBarnEyes(Y) {
-  const cat = visitOf('cat');
-  drawOwlEyes(owlX(), Y(300), '#ffe14d');
+  const cat = visitOf('cat'),
+    owl = owlPlace(Y(300));
+  if (owl) drawOwlEyes(owl.x, owl.y, '#ffe14d');
   if (cat) drawCatEyes(catX(cat.u), Y(215), '#d8ff6a');
 }

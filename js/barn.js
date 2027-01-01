@@ -20,7 +20,11 @@ const BARN_SECTION = 860, /* the lofts repeat after this height */
   WINDOW_SECONDS = [20, 40],
   LIT_SECONDS = [60, 120],
   DARK_SECONDS = [20, 40],
-  BARN_DARKNESS = 0.82;
+  BARN_DARKNESS = 0.82,
+  /* night and day take turns, starting with the night */
+  NIGHT_SECONDS = 60,
+  DAY_SECONDS = 60,
+  DUSK_SECONDS = 3;
 
 const inBarn = () => wornLook('theme') === CHICK;
 
@@ -41,9 +45,18 @@ function updateBarn(dt) {
     lasts: randomBetween(...LIT_SECONDS),
     lit: 0,
     visits: newVisits(),
+    clock: 0,
+    day: false,
+    guest: newGuest(),
   };
   const s = barnState;
-  updateVisits(s.visits, dt);
+  s.clock += dt;
+  const day = s.clock % (NIGHT_SECONDS + DAY_SECONDS) >= NIGHT_SECONDS;
+  if (day !== s.day) {
+    s.day = day;
+    s.guest = newGuest();
+  } else if (s.guest) s.guest.at += dt;
+  updateVisits(s.visits, dt, day);
   s.window -= dt;
   if (s.window <= 0) {
     s.open = !s.open;
@@ -61,6 +74,15 @@ function updateBarn(dt) {
     s.lit = 0;
     s.lasts = randomBetween(...LIT_SECONDS);
   }
+}
+
+/* how far it is day: 0 at night, 1 by day, in between at dawn and dusk */
+function daylight() {
+  if (!barnState) return 0;
+  const { clock } = barnState,
+    at = clock % (NIGHT_SECONDS + DAY_SECONDS);
+  if (at >= NIGHT_SECONDS) return smoothstep((at - NIGHT_SECONDS) / DUSK_SECONDS);
+  return clock < DAY_SECONDS + NIGHT_SECONDS ? 0 : 1 - smoothstep(at / DUSK_SECONDS);
 }
 
 const fillPoly = (color, ...pts) => {
@@ -243,8 +265,18 @@ function drawOutdoors(t, down, pane) {
   ctx.closePath();
   ctx.clip();
   drawSky(t);
+  const day = daylight();
+  ctx.globalAlpha = day;
+  const blue = ctx.createLinearGradient(0, 0, 0, groundY);
+  blue.addColorStop(0, '#6fb2e8');
+  blue.addColorStop(1, '#cfe9fa');
+  fillRectWith(0, 0, viewWidth, viewHeight, blue);
   ctx.globalAlpha = 1;
   ctx.drawImage(backdrop, 0, down, viewWidth, viewHeight);
+  /* the hills and trees catch the light too */
+  ctx.globalAlpha = 0.25 * day;
+  fillRectWith(0, viewHeight * 0.55 + down, viewWidth, viewHeight, '#fff');
+  ctx.globalAlpha = 1;
   drawPaneCloud(pane);
   ctx.restore();
 }
@@ -306,15 +338,20 @@ function drawBarnWalls(t, down, { w, side, vx, vy, depth }, floor, first, last) 
       for (const base of BARN_WINDOWS[s]) {
         const h = base + n * BARN_SECTION;
         drawBarnWindow(t, down, high, h, dir);
-        /* the light they let in */
-        const p = high(0.5, h + 40);
-        fillPoly(
-          '#ffe3a818',
-          high(0.5, h + 58),
-          high(0.5, h + 2),
-          [p[0] + dir * w * 0.4, Y(h - 120)],
-          [p[0] + dir * w * 0.55, Y(h - 70)],
-        );
+        /* the light they let in, stronger by day */
+        const p = high(0.5, h + 40),
+          beam = [
+            high(0.5, h + 58),
+            high(0.5, h + 2),
+            [p[0] + dir * w * 0.4, Y(h - 120)],
+            [p[0] + dir * w * 0.55, Y(h - 70)],
+          ];
+        fillPoly('#ffe3a818', ...beam);
+        const day = daylight();
+        if (!day) continue;
+        ctx.globalAlpha = day;
+        fillPoly('#fff3c430', ...beam);
+        ctx.globalAlpha = 1;
       }
     fillRectWith(x(1) - 4, 0, 8, floor, '#6a492e');
     fillRectWith(s ? x(1) + 2 : x(1) - 4, 0, 3, floor, '#3a281a');
@@ -450,6 +487,7 @@ function drawBarn(t, down) {
   for (const l of barnLamps(floor)) drawLantern(l.x, l.y, l.lit);
   drawBarnFloor(space, floor);
   for (let n = first; n <= last; n++) drawBarnDwellers(t, (h) => floor - h - n * BARN_SECTION);
+  drawRoosterGuest();
   drawBarnMotes(t);
   ctx.restore();
 }
@@ -482,6 +520,7 @@ function drawBarnNight(t) {
   ctx.globalAlpha = k;
   for (const l of barnLamps(floor)) if (l.lit) drawLantern(l.x, l.y, true);
   for (let n = first; n <= last; n++) drawBarnEyes((h) => floor - h - n * BARN_SECTION);
+  drawSwarm(t);
   ctx.globalAlpha = 1;
   if (dark > 2 && dark < barnState.lasts - 2) {
     const shut = Math.sin(t * 5) > 0.75;
