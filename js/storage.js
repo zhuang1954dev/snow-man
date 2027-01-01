@@ -10,8 +10,7 @@ const captureScene = () => ({
   unbreakable,
   ranking,
   expanded,
-  /* reduced motion forces the snow and the wind off, which is not the player's choice */
-  snowing: reducedMotion ? undefined : snowing,
+  /* reduced motion forces the wind off, which is not the player's choice */
   blowing: reducedMotion ? undefined : blowing,
   h: [...snowHeights].map((v) => Math.round(v * 10) / 10),
   balls: balls.map((b) => ({
@@ -36,9 +35,7 @@ function restoreSwitches(d) {
   ranking = !!d.ranking;
   expanded = !!d.expanded;
   if (!reducedMotion) {
-    snowing = d.snowing ?? true;
     blowing = d.blowing ?? true;
-    for (const f of flakes) f.off = !snowing;
   }
 }
 

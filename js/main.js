@@ -62,7 +62,6 @@ function start(d) {
   showSwitch('more', expanded);
   showButtons();
   if (!reducedMotion) {
-    showSwitch('snow', snowing);
     showSwitch('wind', blowing);
   }
   /* after the scene, since an older snowman in it may still set the record */
