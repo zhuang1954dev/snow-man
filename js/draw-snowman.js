@@ -234,13 +234,27 @@ function drawSnowman(b, t) {
     /* a lone ball is still snow, except with the chick theme: it is a chick already */
     theme = n > 1 || dressed?.front ? dressed : undefined,
     extra = wornLook('extra'),
-    greet = motionOf(top, 'wave'),
-    nod = motionOf(top, 'nod'),
-    doze = motionOf(top, 'doze'),
-    dizzy = motionOf(top, 'dizzy'),
+    /* a lone snowball shows no motion left over from the chick theme */
+    moving = (id) => (n > 1 || theme ? motionOf(top, id) : null),
+    greet = moving('wave'),
+    nod = moving('nod'),
+    doze = moving('doze'),
+    dizzy = moving('dizzy'),
     /* a dizzy head reels from side to side */
     reel = dizzy ? dizzy.ease * Math.sin(dizzy.t * TAU * 3) * r * 0.12 : 0,
-    dip = nod ? nod.ease * Math.sin(nod.t * TAU) ** 2 : doze ? dozeDip(doze.t) : 0;
+    dip = nod ? nod.ease * Math.sin(nod.t * TAU) ** 2 : doze ? dozeDip(doze.t) : 0,
+    blink = (t * 0.8 + top.s[0]) % 4.2 < 0.1,
+    wink = moving('wink')?.side,
+    shut = (s) => blink || wink === s || doze?.ease > 0.4 || dizzy?.ease > 0.4;
+  /* what floats beside the head, in front of it */
+  const drawOverHead = () => {
+    if (!doze && !dizzy) return;
+    ctx.save();
+    ctx.translate(top.x + reel, top.y);
+    if (doze) drawSnores(r, doze);
+    else drawDizzyStars(r, dizzy, true);
+    ctx.restore();
+  };
   if (n > 1 && !theme?.front) {
     drawArm(body, -1, k, t, turn, greet);
     drawArm(body, 1, k, t, turn, greet);
@@ -264,12 +278,13 @@ function drawSnowman(b, t) {
       theme.front(a, t, angle, greet ? greet.ease * 0.6 : 0, a === top);
       if (a === top && n > 1) return;
       if (n < 2) ctx.rotate(angle);
-      ctx.translate(0, -a.r * 0.06);
-      theme.face(a.r, () => (t * 0.8 + a.s[0]) % 4.2 < 0.1);
+      ctx.translate(0, -a.r * 0.06 + (a === top ? dip * a.r * 0.2 : 0));
+      theme.face(a.r, a === top ? shut : () => (t * 0.8 + a.s[0]) % 4.2 < 0.1);
     });
     ctx.restore();
   });
-  if (n < 2 || k <= 0) return;
+  if (n < 2) return drawOverHead();
+  if (k <= 0) return;
   if (extra?.on === 'chest') {
     ctx.save();
     ctx.translate(body.x, body.y);
@@ -296,15 +311,12 @@ function drawSnowman(b, t) {
     ctx.restore();
   }
   const f = top.fx,
-    e = top.fy,
-    blink = (t * 0.8 + top.s[0]) % 4.2 < 0.1,
-    wink = motionOf(top, 'wink')?.side;
+    e = top.fy;
   ctx.save();
   ctx.translate(top.x + reel, top.y + dip * r * 0.14);
   ctx.rotate(turn);
   ctx.save();
   ctx.translate(f * r * 0.17, -r * 0.12 + e * r * 0.12 + dip * r * 0.2);
-  const shut = (s) => blink || wink === s || doze?.ease > 0.4 || dizzy?.ease > 0.4;
   if (theme) {
     ctx.scale(k, k);
     theme.face(r, shut);
@@ -314,11 +326,5 @@ function drawSnowman(b, t) {
   ctx.scale(k, k);
   wornLook('hat')?.draw(r);
   ctx.restore();
-  if (doze || dizzy) {
-    ctx.save();
-    ctx.translate(top.x + reel, top.y);
-    if (doze) drawSnores(r, doze);
-    else drawDizzyStars(r, dizzy, true);
-    ctx.restore();
-  }
+  drawOverHead();
 }
