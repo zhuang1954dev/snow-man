@@ -55,15 +55,15 @@ function drawThumb(look, thumb) {
   ctx = main;
 }
 
-/* the Halloween scene from the ground, set so that the snowman stands on its hills */
-function drawSpookyRoom(t, floor) {
+/* the Halloween scene or the barn from the ground, set so that the snowman stands in it */
+function drawThemeRoom(t, floor) {
   const up = cameraY,
     down = floor - groundY;
   cameraY = 0;
   drawBackground(t, down);
   cameraY = up;
   ctx.fillStyle = HILLS.halloween.ground[2];
-  if (down < 0) ctx.fillRect(0, viewHeight + down - 1, viewWidth, 1 - down);
+  if (spooky() && down < 0) ctx.fillRect(0, viewHeight + down - 1, viewWidth, 1 - down);
 }
 
 function drawWardrobe(dt, t) {
@@ -80,7 +80,7 @@ function drawWardrobe(dt, t) {
 
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   ctx.globalAlpha = 1;
-  if (spooky()) drawSpookyRoom(t, floor);
+  if (spooky() || inBarn()) drawThemeRoom(t, floor);
   else {
     ctx.fillStyle = '#17191b';
     ctx.fillRect(0, 0, viewWidth, viewHeight);
