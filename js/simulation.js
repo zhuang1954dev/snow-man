@@ -14,6 +14,7 @@ function update(dt, t) {
   updateFaces(dt);
   updateTosses(dt);
   updateIdle(dt);
+  updateChicks(dt);
   updateMotions(dt);
   driftFromCrests(dt);
   updateSpecks(dt, t);

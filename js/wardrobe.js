@@ -97,7 +97,7 @@ function drawWardrobe(dt, t) {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, viewWidth, viewHeight);
   }
-  ctx.fillStyle = SNOW_COLOR;
+  ctx.fillStyle = groundFill();
   ctx.beginPath();
   ctx.ellipse(x, floor + 3 * scale, 40 * scale, 6 * scale, 0, 0, TAU);
   ctx.fill();

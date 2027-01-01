@@ -9,6 +9,8 @@ let ctx = canvas.getContext('2d');
 const COLUMN_WIDTH = 2,
   MAX_RADIUS = 20,
   MAX_DEPTH = 92,
+  /* the balls of the snowman the game starts with, from the bottom up */
+  STARTER_RADII = [18, 16, 14.5],
   TAU = Math.PI * 2,
   reducedMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -16,6 +18,10 @@ const SNOW_COLOR = '#e6e6e6',
   SCARF_COLOR = '#d9694a',
   SCARF_SHADE = '#bf5439',
   TWIG_COLOR = '#75604f';
+
+/* rolled balls never come to exactly these sizes, so older saves are told apart too */
+const isStarter = (c) =>
+  c.length === STARTER_RADII.length && c.every((b, i) => b.r === STARTER_RADII[i]);
 
 const randomBetween = (a, b) => a + Math.random() * (b - a),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v)),

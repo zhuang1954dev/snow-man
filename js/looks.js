@@ -67,7 +67,19 @@ const DOZE = { id: 'doze', kind: 'motion', name: '打瞌睡', seconds: 7 },
   DIZZY = { id: 'dizzy', kind: 'motion', name: '暈眩', seconds: 4.5 },
   /* how high a throw has to go, as a part of the way from the ground to the top of the screen */
   DIZZY_HEIGHT = 0.4,
-  FINDS = [DOZE, DIZZY];
+  /* found by having this many snowmen standing on the ground at once */
+  CHICK = {
+    id: 'chick',
+    kind: 'theme',
+    name: '小雞',
+    color: '#fffdf8',
+    feed: FEED_COLOR,
+    front: drawChickFront,
+    face: faceChick,
+    gear: ['shell', 'gingham', 'corn'],
+  },
+  CHICK_SNOWMEN = 6,
+  FINDS = [DOZE, DIZZY, CHICK];
 
 /* unlocked together with the theme they belong to, and free to mix with anything else */
 const GEAR = [
@@ -102,9 +114,20 @@ const GEAR = [
     mark: '#2c2430',
   },
   { id: 'bone', kind: 'extra', name: '骨頭領結', on: 'neck', draw: drawBoneTie },
+  { id: 'shell', kind: 'hat', name: '蛋殼帽', draw: drawShellHat },
+  {
+    id: 'gingham',
+    kind: 'scarf',
+    name: '紅白圍巾',
+    color: '#f0787a',
+    shade: '#d65f63',
+    mark: '#fff6ec',
+  },
+  { id: 'corn', kind: 'extra', name: '玉米', on: 'hand', draw: drawCorn },
 ];
 
-const ALL_LOOKS = [...FINDS, ...LOOKS, ...GEAR];
+/* the order within a kind is the order in the wardrobe */
+const ALL_LOOKS = [DOZE, DIZZY, ...LOOKS, CHICK, ...GEAR];
 
 const LOOK_KINDS = { theme: '主題', hat: '帽子', scarf: '圍巾', extra: '配件', motion: '動作' };
 
@@ -117,10 +140,12 @@ let worn = [],
 
 const looksUnlockedAt = (n) => clamp(Math.floor((n - 5) / 5), 0, LOOKS.length),
   unlockedLooks = () => {
-    const open = LOOKS.slice(0, looksUnlockedAt(reached));
+    const open = [
+      ...LOOKS.slice(0, looksUnlockedAt(reached)),
+      ...FINDS.filter((l) => found.includes(l.id)),
+    ];
     return [
       ...open,
-      ...FINDS.filter((l) => found.includes(l.id)),
       ...GEAR.filter((g) => open.some((l) => l.gear?.includes(g.id))),
     ];
   },
@@ -195,6 +220,24 @@ function updateIdle(dt) {
   if (idle < DOZE_AFTER) return;
   const sleepy = balls.filter((b) => b.below && !b.guarded && !ballAbove(b));
   if (sleepy.length) discover(DOZE, sleepy);
+}
+
+/* a snowman of the player's own making that stands still on the ground; the game's opening one
+   and any the shield has helped do not count */
+const standsOnGround = (b) => {
+  if (b.below || b.fly || b.tilt || held?.b === b || Math.abs(b.y - restingY(b)) > 6) return false;
+  const c = stackFrom(b);
+  return c.length > 1 && !isStarter(c) && !c.some((a) => a.guarded);
+};
+
+/* enough snowmen at once turn into chicks for a moment, which unlocks the theme for good */
+function updateChicks(dt) {
+  updateMorph(dt);
+  if (!canDiscover(CHICK) || balls.filter(standsOnGround).length < CHICK_SNOWMEN) return;
+  found.push(CHICK.id);
+  saveLooks();
+  morph = 0;
+  announce(showUnlocked([CHICK]));
 }
 
 /* follows a thrown snowman until it has stood on the ground for a moment without falling apart */

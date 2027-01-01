@@ -21,7 +21,7 @@ const createInitialScene = () => {
   coverGround(reducedMotion ? 1 : 0.2);
   const x = clamp(viewWidth * 0.22, 64, 360);
   let p = null;
-  for (const r of [18, 16, 14.5]) {
+  for (const r of STARTER_RADII) {
     const b = createBall(x, groundAt(x) - r - (reducedMotion ? 14 : 3), r);
     b.rot = 0;
     b.age = 9;

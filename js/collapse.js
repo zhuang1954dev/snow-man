@@ -116,7 +116,8 @@ function collapseSnowman(b, dir = 0, extra) {
     });
   if (wornLook('hat'))
     f.parts.push({ k: 'hat', v: lv(top.y), x: top.x - x, dx: dir * 6, rot: dir * 0.8, s: 1 });
-  for (const q of [-1, 1])
+  /* chicks have no twig arms to drop */
+  for (const q of wornLook('theme')?.front ? [] : [-1, 1])
     f.parts.push({
       k: 'arm',
       v: lv(body.y),

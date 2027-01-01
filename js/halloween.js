@@ -1,5 +1,5 @@
 /* 萬聖節：選了主題後，山坡、天空與換裝畫面都換成萬聖節的樣子 */
-const spooky = () => !!wornLook('theme');
+const spooky = () => !!wornLook('theme') && !wornLook('theme').feed;
 
 const HILLS = {
   winter: {
