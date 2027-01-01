@@ -1,11 +1,10 @@
-/* 小雞主題的彩蛋，觸發高度與原版相同：孵蛋接力、小雞走繩、公雞報曉、母雞帶小雞經過、
-   關燈與螢火蟲 */
+/* 小雞主題的彩蛋，觸發高度與原版相同：孵蛋接力、小雞走繩、空位、母雞帶小雞經過、空位 */
 const BARN_SURPRISES = [
   { name: '孵蛋接力', seconds: 7.8, make: makeClutch, draw: drawClutch },
   { name: '小雞走繩', seconds: 6, make: () => null, draw: drawTightrope },
-  { name: '公雞報曉', seconds: 8, make: makeHenWalk, draw: drawRooster },
+  null /* left empty for now, so the others keep their heights */,
   { name: '母雞帶小雞經過', seconds: 8, make: makeHenWalk, draw: drawHenWalk },
-  { name: '關燈與螢火蟲', seconds: 7, make: darkenBarn, draw: drawFireflies, night: true },
+  null,
 ];
 
 const SHELL = '#f7ecd2',
@@ -286,80 +285,9 @@ function drawTightrope(t, fade, _, seconds) {
   }
 }
 
-/* --- 公雞報曉 --- */
-
-/* it walks in along a beam, stops and crows, and the morning light sweeps across */
-const ROOSTER_WALK = 3,
-  ROOSTER_CROW = 3.3;
-
-function drawRooster(t, fade, parts) {
-  const w = viewWidth,
-    p = clamp(t / ROOSTER_WALK, 0, 1),
-    /* from wholly off the side to its spot */
-    x = -70 + p * (w * 0.3 + 70),
-    beam = beamFor(parts, 0.45),
-    y = beam - 31,
-    step = p < 1 ? Math.sin(t * 7) : 0,
-    crow = t > ROOSTER_CROW;
-  ctx.lineCap = ctx.lineJoin = 'round';
-  if (parts.dir < 0) {
-    ctx.translate(w, 0);
-    ctx.scale(-1, 1);
-  }
-  if (crow) {
-    const since = t - ROOSTER_CROW,
-      sweep = clamp(since * 0.3, 0, 1) * w * 1.5;
-    ctx.globalAlpha = fade * Math.min(0.35, since / 3);
-    fillPoly(
-      '#ffdf8a',
-      [x, y - 60],
-      [x + sweep, viewHeight * 0.05],
-      [x + sweep, groundY + 120],
-      [x - 20, groundY + 40],
-    );
-  }
-  ctx.globalAlpha = fade;
-  ctx.translate(x, y);
-  /* the legs are drawn down to the beam, 31 below the middle of the body */
-  ctx.save();
-  ctx.translate(0, 31);
-  drawHenLegs([-4, 10], -17 - Math.abs(step) * 3, step, 7);
-  ctx.restore();
-  ctx.translate(0, -Math.abs(step) * 3);
-  /* long curved tail feathers */
-  paintShape('M-14 -6 C-30 -62 -66 -50 -62 4 C-52 -30 -36 -30 -12 8 Z', '#1f4d48');
-  paintShape('M-16 0 C-40 -40 -70 -22 -56 24 C-52 -6 -36 -10 -14 14 Z', '#2f6b5c');
-  paintShape('M-16 4 C-34 -20 -54 0 -40 30 C-40 10 -30 6 -12 16 Z', '#163a3a');
-  paintShape('M-24 -2 C-22 -18 2 -10 14 -16 C34 -14 36 12 18 20 C-4 30 -24 16 -24 -2 Z', '#b4532f');
-  paintShape('M-14 2 C2 -6 18 0 14 12 C6 22 -12 16 -14 2 Z', '#8c3b25');
-  if (crow) {
-    ctx.translate(20, -23);
-    ctx.rotate(-0.28);
-    ctx.translate(-20, 20);
-  }
-  paintShape('M4 -12 C8 -34 14 -46 24 -46 C36 -44 32 -24 36 -6 L30 -10 L28 2 L22 -8 L16 2 L12 -10 Z', '#e9a93a');
-  paintShape('M16 -42 C12 -52 20 -54 21 -48 C20 -60 30 -58 28 -49 C32 -57 40 -52 34 -42 Z', '#d6423a');
-  paintOval(25, -36, 11, 11, '#e9a93a');
-  paintShape('M31 -30 C28 -20 36 -16 38 -24 L36 -31 Z', '#d6423a');
-  fillPoly('#f7d065', [34, -41], [49, crow ? -46 : -35], [35, -34]);
-  if (crow) {
-    fillPoly('#f7d065', [34, -34], [46, -31], [33, -29]);
-    strokeLine(CHICK_INK, 2, [25, -39], [31, -38]);
-    for (const [dx, dy] of [
-      [56, -52],
-      [60, -40],
-      [52, -64],
-    ])
-      strokeLine('#fff3c4', 2, [dx, dy], [dx + 9, dy - 3]);
-    return;
-  }
-  paintOval(28, -39, 3, 3, '#fff');
-  paintOval(28.6, -39, 1.9, 1.9, CHICK_INK);
-}
-
 /* --- 母雞帶小雞經過 --- */
 
-/* for those who walk in: either way, as the wind does */
+/* either way, as the wind does */
 function makeHenWalk() {
   return { dir: Math.random() < 0.5 ? -1 : 1 };
 }
@@ -434,35 +362,4 @@ function drawHenWalk(t, fade, parts, seconds) {
   ctx.translate(x, beam);
   for (let i = 0; i < 5; i++) drawWalkingChick(-70 - i * 30, Math.sin(t * 9 + i));
   drawHen(t);
-}
-
-/* --- 關燈與螢火蟲 --- */
-
-/* the barn's own night does the rest: lamps, moonlight, blinking chicks and shining eyes */
-function darkenBarn() {
-  const seconds = 7;
-  if (!barnState) return null;
-  if (barnState.dark === null) {
-    barnState.dark = 0;
-    barnState.lasts = seconds;
-  } else barnState.lasts = Math.max(barnState.lasts, barnState.dark + seconds);
-  return null;
-}
-
-/* one small swarm flying across together, each winking on its own */
-function drawFireflies(t, fade, _, seconds) {
-  const f = clamp((t / seconds - 0.25) / 0.65, 0, 1),
-    x = -50 + f * (viewWidth + 100),
-    y = viewHeight * 0.3 - Math.sin(f * TAU) * 40;
-  if (f <= 0 || f >= 1) return;
-  ctx.globalAlpha = fade;
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4 + t * 2.2;
-    fillDot(
-      x + Math.cos(a) * (8 + (i % 3) * 11),
-      y + Math.sin(a * 1.3) * (7 + (i % 4) * 6),
-      2.4,
-      Math.sin(t * 5 + i * 1.9) > -0.5 ? '#f1ff8a' : '#6d7440',
-    );
-  }
 }

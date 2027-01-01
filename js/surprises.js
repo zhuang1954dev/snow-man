@@ -18,6 +18,7 @@ function celebrateHeight(root, n) {
   root.surprises = count;
   const set = inBarn() ? BARN_SURPRISES : SURPRISES,
     kind = set[(count - 1) % set.length];
+  if (!kind) return '';
   surprise = { kind, t: 0, parts: kind.make() };
   return `${inBarn() ? '穀倉裡' : '夜空'}出現了${kind.name}。`;
 }
