@@ -246,6 +246,10 @@ function drawSnowman(b, t) {
     drawArm(body, 1, k, t, turn, greet);
   }
   c.forEach((a, i) => {
+    /* a lone chick tumbles as it rolls and falls; stacked ones stand as drawn, and start from
+       there when they come loose */
+    if (theme?.front && n > 1) a.rot = turn;
+    const angle = n > 1 ? turn : a.rot;
     ctx.save();
     if (a === top) {
       ctx.translate(reel, dip * r * 0.14);
@@ -257,8 +261,9 @@ function drawSnowman(b, t) {
       }
     }
     drawBall(a, i < n - 1, theme, () => {
-      theme.front(a, t, turn, greet ? greet.ease * 0.6 : 0, a === top);
+      theme.front(a, t, angle, greet ? greet.ease * 0.6 : 0, a === top);
       if (a === top && n > 1) return;
+      if (n < 2) ctx.rotate(angle);
       ctx.translate(0, -a.r * 0.06);
       theme.face(a.r, () => (t * 0.8 + a.s[0]) % 4.2 < 0.1);
     });
