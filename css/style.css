@@ -195,13 +195,20 @@ svg {
   background: #ffffff1f;
   color: #fff;
 }
-/* always two rows high, so the snowman keeps its place from one kind to the next */
+/* always two rows high, so the snowman keeps its place from one kind to the next;
+   more looks than fit are swiped into view sideways */
 #look-items {
   --item: 124px;
-  grid-template-columns: repeat(3, 1fr);
-  align-content: start;
+  grid-template-rows: repeat(2, var(--item));
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 16px) / 3);
   gap: 8px;
-  height: calc(var(--item) * 2 + 8px);
+  overflow: scroll hidden;
+  overscroll-behavior: contain;
+}
+#look-items,
+#look-items * {
+  touch-action: pan-x;
 }
 #look-items button {
   flex-direction: column;

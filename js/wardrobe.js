@@ -159,6 +159,7 @@ function showItems() {
       return b;
     }),
   );
+  byId('look-items').scrollLeft = 0;
   showWorn();
 }
 
