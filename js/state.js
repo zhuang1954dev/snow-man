@@ -20,8 +20,8 @@ let cameraY = 0,
   pan = null,
   grab = null; /* a stacked ball that is pressed but not dragged yet */
 
-let snowing = !reducedMotion,
-  blowing = !reducedMotion, /* whether gusts of wind come by */
+const snowing = !reducedMotion; /* it always snows, unless motion is reduced */
+let blowing = !reducedMotion, /* whether gusts of wind come by */
   endless = true, /* endless stacking, or the original three-ball scene */
   unbreakable = false,
   hammering = false,

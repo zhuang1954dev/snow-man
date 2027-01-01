@@ -165,7 +165,7 @@ const bindSwitch = (id, flip) => {
 function showButtons() {
   byId('ranking').hidden = !expanded || !endless;
   byId('looks').hidden = byId('sturdy').hidden = !expanded;
-  byId('snow').hidden = byId('wind').hidden = !expanded || reducedMotion;
+  byId('wind').hidden = !expanded || reducedMotion;
   /* points to where the buttons go: right to fold them away, left to bring them out */
   byId('more-arrow').setAttribute('d', expanded ? 'M9.5 6l6 6-6 6' : 'M14.5 6l-6 6 6 6');
 }
@@ -190,17 +190,6 @@ bindSwitch('hammer', () => {
 bindSwitch('sturdy', () => {
   unbreakable = !unbreakable;
   return unbreakable;
-});
-
-bindSwitch('snow', () => {
-  snowing = !snowing;
-  if (snowing)
-    for (const f of flakes)
-      if (f.off) {
-        f.off = false;
-        f.y = randomBetween(-viewHeight * 0.6, 0);
-      }
-  return snowing;
 });
 
 bindSwitch('wind', () => {
