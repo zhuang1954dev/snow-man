@@ -62,9 +62,21 @@ const LOOKS = [
 
 /* not unlocked by height but by what happens to a snowman: the player leaves it alone for a while,
    or it is thrown up from the ground and lands in one piece */
-const DOZE = { id: 'doze', kind: 'motion', name: '打瞌睡', seconds: 7 },
+const DOZE = {
+    id: 'doze',
+    kind: 'motion',
+    name: '打瞌睡',
+    seconds: 7,
+    hint: '雪人等你等得太久，會怎麼樣？',
+  },
   DOZE_AFTER = 60,
-  DIZZY = { id: 'dizzy', kind: 'motion', name: '暈眩', seconds: 4.5 },
+  DIZZY = {
+    id: 'dizzy',
+    kind: 'motion',
+    name: '暈眩',
+    seconds: 4.5,
+    hint: '雪人好像很想飛一次，而且要平安回來。',
+  },
   /* how high a throw has to go, as a part of the way from the ground to the top of the screen */
   DIZZY_HEIGHT = 0.4,
   /* found by having this many snowmen standing on the ground at once */
@@ -77,6 +89,7 @@ const DOZE = { id: 'doze', kind: 'motion', name: '打瞌睡', seconds: 7 },
     front: drawChickFront,
     face: faceChick,
     gear: ['shell', 'gingham', 'corn'],
+    hint: '一座雪人太孤單，熱鬧一點吧。',
   },
   CHICK_SNOWMEN = 6,
   FINDS = [DOZE, DIZZY, CHICK];
@@ -128,6 +141,11 @@ const GEAR = [
 
 /* the order within a kind is the order in the wardrobe */
 const ALL_LOOKS = [DOZE, DIZZY, ...LOOKS, CHICK, ...GEAR];
+
+/* told when a locked look is tapped; it gives a clue and no numbers */
+const hintOf = (look) =>
+  look.hint ??
+  (GEAR.includes(look) ? '它跟某個主題是一套的。' : '雪人再高一點，也許就看得到了。');
 
 const LOOK_KINDS = { theme: '主題', hat: '帽子', scarf: '圍巾', extra: '配件', motion: '動作' };
 

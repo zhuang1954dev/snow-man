@@ -125,7 +125,7 @@ function tryOn(look) {
 
 function showWorn() {
   if (lookKind === 'motion') return;
-  for (const b of byId('look-items').children)
+  for (const b of byId('look-items').querySelectorAll('[data-look]'))
     b.setAttribute('aria-pressed', worn.includes(b.dataset.look));
 }
 
@@ -137,8 +137,9 @@ function showItems() {
     ...ALL_LOOKS.filter((l) => l.kind === lookKind).map((look) => {
       const b = document.createElement('button');
       if (!open.includes(look)) {
-        b.disabled = true;
-        b.setAttribute('aria-label', '尚未解鎖');
+        b.className = 'locked';
+        b.setAttribute('aria-label', '尚未解鎖，顯示提示');
+        b.onclick = () => (byId('look-hint').textContent = hintOf(look));
         b.innerHTML =
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></svg><span>？</span>';
         return b;
@@ -160,6 +161,7 @@ function showItems() {
     }),
   );
   byId('look-items').scrollLeft = 0;
+  byId('look-hint').textContent = '';
   showWorn();
 }
 
