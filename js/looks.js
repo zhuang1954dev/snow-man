@@ -182,13 +182,18 @@ function unlockLooks(c) {
 }
 
 function showUnlocked(fresh) {
-  const text = `解鎖：${fresh.map((l) => (l.gear ? `${l.name}主題與整套配件` : l.name)).join('、')}`,
-    toast = byId('toast');
+  const names = fresh.map((l) => (l.gear ? `${l.name}主題與整套配件` : l.name));
+  return `${showToast(`解鎖：${names.join('、')}`)}。`;
+}
+
+/* a short notice at the bottom of the screen */
+function showToast(text) {
+  const toast = byId('toast');
   toast.textContent = text;
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (toast.hidden = true), 4500);
-  return `${text}。`;
+  return text;
 }
 
 function loadLooks() {

@@ -83,13 +83,17 @@ button:focus-visible {
 button[aria-pressed="false"] {
   opacity: 0.3;
 }
-/* all eight buttons fit side by side on a narrow phone */
-@media (max-width: 419px) {
+/* a button that only does something once has no off state, so it is always lit */
+header button:not([aria-pressed]) {
+  color: #fff;
+}
+/* all nine buttons fit side by side on a narrow phone */
+@media (max-width: 463px) {
   main {
     padding-inline: 8px;
   }
   button {
-    width: min(44px, calc((100vw - 32px) / 8));
+    width: min(44px, calc((100vw - 34px) / 9));
     min-width: 0;
     padding: 0;
     margin-left: 2px;
