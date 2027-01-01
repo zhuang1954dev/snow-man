@@ -7,6 +7,7 @@ function pickUp(b, e) {
     y = e.clientY - cameraY,
     whole = !b.below;
   b.toss = null;
+  b.placed = false;
   b.below = b.from = b.tilt = null;
   b.vx = b.vy = 0;
   held = {
@@ -98,7 +99,7 @@ const releaseBall = (e) => {
   if (e.pointerId === pan?.id) pan = null;
   if (e.pointerId === grab?.id) grab = null;
   if (!held || e.pointerId !== held.id) return;
-  const { b, whole } = held;
+  const { b, whole, on } = held;
   held = null;
   cameraWait = RETURN_DELAY;
   b.vx = clamp(b.vx, -900, 900);
@@ -106,7 +107,8 @@ const releaseBall = (e) => {
   b.fly = true;
   /* only a real throw upwards counts, not letting go of it up in the air */
   if (whole && ballAbove(b) && b.vy < -260) b.toss = { n: stackFrom(b).length, up: 0, rest: 0 };
-  if (Math.hypot(b.vx, b.vy) < 260) tryStack(b);
+  if (Math.hypot(b.vx, b.vy) < 260 && !tryStack(b))
+    b.placed = on || (isOverGround(b.x) && b.y > restingY(b) - 20);
 };
 
 addEventListener('pointerup', releaseBall);

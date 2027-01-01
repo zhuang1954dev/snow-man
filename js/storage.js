@@ -23,6 +23,7 @@ const captureScene = () => ({
     off: Math.round(b.off * 10) / 10,
     surprises: b.surprises,
     guarded: b.guarded,
+    placed: b.placed,
     /* a piece that is tipping over is saved as loose balls */
     b: bottomBall(b).tilt ? -1 : balls.indexOf(b.below),
   })),
@@ -51,6 +52,7 @@ function restoreScene(d) {
       age: 9,
       off: b.off || 0,
       guarded: !!b.guarded,
+      placed: !!b.placed,
     });
   });
   d.balls.forEach((b, i) => {
