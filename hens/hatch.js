@@ -38,7 +38,7 @@ const LINE={zig:'M-16 -17 L-12 -11 L-9 -21 L-3 -13 L1 -19 L6 -11 L11 -22 L13 -14
  hole:'M0 -10 L-7 -15 L-9 -23 M0 -10 L9 -18 L12 -24 M0 -10 L10 -4 M0 -10 L-2 2 L-8 5 M0 -10 L-12 -6'};
 const TOP={zig:'M-17 -17 L-12 -11 L-9 -21 L-3 -13 L1 -19 L6 -11 L11 -22 L13 -14 L17 -18 C15 -38 -15 -38 -17 -17 Z',
  slant:'M-17 -10 L-10 -12 L-8 -7 L-1 -14 L2 -12 L8 -23 L11 -20 L15 -27 C8 -40 -18 -37 -17 -10 Z'};
-const eggs=[[-10,-17,'slant','B',0,-22,3,.92],[17,-14,'zig','A',1,27,0,.96],[-25,3,'hole','B',0,-46,4,.85],[25,5,'zig','B',1,15,2,.92],[-1,5,'slant','A',1,-9,1,1.06]];
+const eggs=[[-10,-17,'slant','B',0,-22,3,.92],[17,-14,'zig','A',1,27,0,.96],[-25,3,'zig','B',0,-46,4,.85],[25,5,'zig','B',1,15,2,.92],[-1,5,'slant','A',1,-9,1,1.06]];
 /* a woven bird nest: a dark hollow behind the eggs, a bowl of twigs in front of them */
 let seed=7; const rnd=(a,b)=>a+(seed=(seed*16807)%2147483647)/2147483647*(b-a);
 const twigs=(n,top,low)=>{let m='';for(let i=0;i<n;i++){const x=rnd(-60,60), t=1-(x/68)**2, y=rnd(top(x),low(x)), len=rnd(12,26), d=rnd(-6,6);
