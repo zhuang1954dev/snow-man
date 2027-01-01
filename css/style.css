@@ -175,6 +175,13 @@ svg {
   border-radius: 20px;
   background: #1d1a22e6;
 }
+/* keeps its line while empty, so the snowman does not move when a hint shows */
+#look-hint {
+  min-height: 21px;
+  margin: 0 0 6px;
+  font-size: 14px;
+  text-align: center;
+}
 #look-tabs,
 #look-items {
   display: grid;
@@ -227,8 +234,11 @@ svg {
   border-color: #e8a33d;
   background: #e8a33d26;
 }
+#look-items button.locked,
 #look-items button:disabled {
   color: var(--soft);
+}
+#look-items button:disabled {
   cursor: default;
 }
 #look-items canvas {
