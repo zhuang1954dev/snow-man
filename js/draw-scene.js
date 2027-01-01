@@ -191,11 +191,11 @@ function render(t) {
   ctx.globalAlpha = 1;
   ctx.translate(0, cameraY);
   const roots = balls.filter((b) => !b.below);
-  for (const b of roots) if (held?.b !== b && !b.fly) drawSnowman(b, t);
+  for (const b of roots) if (held?.b !== b && !b.fly) drawFigure(b, t);
   falls.forEach(drawFall);
   lumps.forEach((p) => {
     if (p.sink) {
-      ctx.fillStyle = SNOW_COLOR;
+      ctx.fillStyle = groundFill();
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
@@ -206,9 +206,9 @@ function render(t) {
   });
   drawSnow();
   drawLitter(true);
-  for (const b of roots) if (held?.b === b || b.fly) drawSnowman(b, t);
+  for (const b of roots) if (held?.b === b || b.fly) drawFigure(b, t);
   falls.forEach((f) => drawParts(f, t));
-  ctx.fillStyle = SNOW_COLOR;
+  ctx.fillStyle = groundFill();
   for (const p of lumps)
     if (!p.sink) {
       ctx.save();
@@ -220,11 +220,11 @@ function render(t) {
       ctx.beginPath();
       ctx.ellipse(p.r * 0.25, p.r * 0.3, p.r * 0.55, p.r * 0.4, 0.5, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = SNOW_COLOR;
+      ctx.fillStyle = groundFill();
       ctx.restore();
     }
   drawLitter(false);
-  ctx.fillStyle = SNOW_COLOR;
+  ctx.fillStyle = groundFill();
   for (const p of specks) drawChip(p, p.r, p.a * Math.min(1, p.t * 2.5));
   ctx.globalAlpha = 1;
 }

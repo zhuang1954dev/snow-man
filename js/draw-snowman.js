@@ -35,7 +35,8 @@ const traceBall = (r, s, n = 64) => {
   ctx.closePath();
 };
 
-function drawBall(b, next, theme) {
+/* front draws what a theme puts around the ball, squashing along with it */
+function drawBall(b, next, theme, front) {
   const k = b.sq * Math.exp(-9 * b.st) * Math.cos(24 * b.st);
   ctx.save();
   ctx.translate(b.x, b.y + b.r * k);
@@ -48,7 +49,14 @@ function drawBall(b, next, theme) {
   ctx.clip();
   ctx.fillStyle = theme?.color ?? SNOW_COLOR;
   ctx.fillRect(-30, -30, 60, 60);
-  theme?.paint(b.r, !next);
+  theme?.paint?.(b.r, !next);
+  /* chicks are flat colour: no snow grain, no grey shading */
+  if (theme?.front) {
+    ctx.restore();
+    front?.();
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.rotate(b.rot);
   ctx.globalAlpha = 0.55;
@@ -144,7 +152,10 @@ function drawScarf(r, t) {
   const sw = Math.sin(t * 1.5) * 0.03 + wind * 0.05,
     look = wornLook('scarf');
   ctx.save();
-  ctx.translate(r * 0.42, r * 0.1);
+  /* a chick's scarf has a short end, clear of the face below */
+  const chick = wornLook('theme')?.front;
+  ctx.translate(r * (chick ? 0.68 : 0.42), r * 0.1);
+  if (chick) ctx.scale(0.7, 0.5);
   ctx.rotate(-0.14 + sw);
   ctx.fillStyle = look?.shade ?? SCARF_SHADE;
   ctx.beginPath();
@@ -169,6 +180,22 @@ function drawScarf(r, t) {
   ctx.quadraticCurveTo(-r * 0.93, 0, -r * 0.86, -r * 0.27);
   ctx.fill();
   markScarf(look, r);
+  if (chick) {
+    ctx.strokeStyle = CHICK_INK;
+    ctx.lineWidth = r * 0.08;
+    ctx.stroke();
+  }
+}
+
+/* with no twig arms, what hands hold sits by the wings of the ball below the head */
+function drawWingExtra(b, extra, k) {
+  for (const s of extra.on === 'hands' ? [-1, 1] : [1]) {
+    ctx.save();
+    ctx.translate(s * b.r * 0.47, b.r * 0.46);
+    ctx.scale(s * k, k);
+    extra.draw(b.r);
+    ctx.restore();
+  }
 }
 
 function drawPlainFace(r, f, e, k, shut, dizzy) {
@@ -212,7 +239,7 @@ function drawSnowman(b, t) {
     /* a dizzy head reels from side to side */
     reel = dizzy ? dizzy.ease * Math.sin(dizzy.t * TAU * 3) * r * 0.12 : 0,
     dip = nod ? nod.ease * Math.sin(nod.t * TAU) ** 2 : doze ? dozeDip(doze.t) : 0;
-  if (n > 1) {
+  if (n > 1 && !theme?.front) {
     drawArm(body, -1, k, t, turn, greet);
     drawArm(body, 1, k, t, turn, greet);
   }
@@ -227,7 +254,12 @@ function drawSnowman(b, t) {
         ctx.restore();
       }
     }
-    drawBall(a, i < n - 1, theme);
+    drawBall(a, i < n - 1, theme, () => {
+      theme.front(a, t, turn, greet ? greet.ease * 0.6 : 0, a === top);
+      if (a === top) return;
+      ctx.translate(0, -a.r * 0.06);
+      theme.face(a.r, () => (t * 0.8 + a.s[0]) % 4.2 < 0.1);
+    });
     ctx.restore();
   });
   if (n < 2 || k <= 0) return;
@@ -237,6 +269,13 @@ function drawSnowman(b, t) {
     ctx.rotate(turn);
     ctx.scale(k, k);
     extra.draw(body.r);
+    ctx.restore();
+  }
+  if (theme?.front && (extra?.on === 'hand' || extra?.on === 'hands')) {
+    ctx.save();
+    ctx.translate(body.x, body.y);
+    ctx.rotate(turn);
+    drawWingExtra(body, extra, k);
     ctx.restore();
   }
   if (n > 2 || extra?.on === 'neck') {

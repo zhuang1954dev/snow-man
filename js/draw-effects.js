@@ -24,9 +24,11 @@ function drawSnow() {
     );
   }
   ctx.closePath();
-  ctx.fillStyle = SNOW_COLOR;
+  ctx.fillStyle = groundFill();
   ctx.fill();
   ctx.clip();
+  if (wornLook('theme')?.feed)
+    drawKernels((x) => yt(clamp(Math.round((x - worldLeft) / COLUMN_WIDTH), 0, L - 1)));
   ctx.fillStyle = grainPattern;
   ctx.fillRect(0, groundY - MAX_DEPTH - 12, viewWidth, MAX_DEPTH + 44);
   /* folded shadow planes on the lee side of tall drifts */
@@ -148,7 +150,7 @@ function drawFall(f) {
     );
   ctx.lineTo(B[0 + B.length - 1][0], B[B.length - 1][1] + 5);
   ctx.closePath();
-  ctx.fillStyle = SNOW_COLOR;
+  ctx.fillStyle = groundFill();
   ctx.fill();
   /* coloured balls turn back into plain snow on the way down */
   const color = wornLook('theme')?.color;

@@ -113,6 +113,7 @@ function switchScene() {
   lumps = [];
   specks = [];
   surprise = null;
+  morph = null;
   litter = [];
   cameraY = cameraV = cameraWait = 0;
   const d = loadScene();
